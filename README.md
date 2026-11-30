@@ -31,7 +31,7 @@ Sayt (GitHub Pages, bepul)  ──►  Moliya Apps Script (Sayt.gs, API)  ──
 * **Admin** yuqoridagi «👁 Admin» tanlovidan istalgan o'qituvchi ko'rinishiga o'ta oladi.
 * **Hech narsa o'chirilmaydi**: o'quvchi «Ketgan» qilinadi, to'lov va oyliklar saqlanadi. Saytdagi har bir amal yashirin
   «Sayt jurnali» varag'iga yoziladi (Boshqaruv → Amallar jurnali).
-* API ulanmaguncha sayt **namuna rejimida** ochiladi (o'ylab topilgan ma'lumotlar): `admin / admin123` yoki `murodbek / 123456`, PIN `1234`.
+* API ulanmaguncha sayt **namuna rejimida** ochiladi (o'ylab topilgan ma'lumotlar): `admin / admin123` yoki `aziz / 123456`, PIN `1234`.
 
 ---
 

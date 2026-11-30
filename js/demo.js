@@ -16,16 +16,16 @@
   const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
   function yarat() {
-    const ISM = ["Abdullayev Alibek", "Ahmedova Shahzoda", "Axunjonova Sevinch", "Bozorov Javohir", "Karimov Sardor", "Qodirova Malika", "Rahimov Bekzod", "Sobirova Nilufar", "Toshpulatov Aziz",
-      "Umarova Dilnoza", "Valiyev Jasur", "Xolmatova Gulnoza", "Yusupov Mirsaid", "Zokirov Islom", "Ergasheva Madina", "Nazarov Otabek", "Mirzayeva Kamola", "Saidov Shoxrux", "Hasanova Zarina",
+    const ISM = ["Rahimov Sardor", "Qodirova Malika", "Ergasheva Nilufar", "Toshev Bekzod", "Karimov Sardor", "Qodirova Malika", "Rahimov Bekzod", "Sobirova Nilufar", "Toshpulatov Aziz",
+      "Umarova Dilnoza", "Valiyev Jasur", "Xolmatova Gulnoza", "Valiyev Doniyor", "Zokirov Islom", "Ergasheva Madina", "Nazarov Otabek", "Mirzayeva Kamola", "Saidov Shoxrux", "Hasanova Zarina",
       "Ibragimov Doniyor", "Jo'rayeva Munisa", "Latipov Ulug'bek", "Normatova Sabina", "Olimov Asadbek", "Po'latova Iroda", "Raxmonov Temur", "Sharipova Laylo", "Tursunov Behruz",
       "Usmonova Feruza", "Xasanov Akmal", "Ortiqova Ra'no", "Qosimov Elyor", "G'aniyeva Shaxlo", "Sultonov Ravshan", "Aliyeva Mohinur", "Bakirov Firdavs", "Davronova Sitora", "Eshmatov Nodir",
       "Fayzullayeva Durdona", "G'ofurov Sanjar", "Hamidova Oysha", "Ismoilov Abbos", "Jalilova Muslima", "Komilov Shahzod", "Mahmudova Gulruh", "Nurmatov Jahongir"];
     const guruhlar = [
-      { fan: "Matematika", guruh: "Murodbek", oqt: "Murodbek", kunlar: "Se, Pay, Sha", vaqt: "09:00" },
-      { fan: "Matematika", guruh: "Diyorbek", oqt: "Diyorbek", kunlar: "Se, Pay, Sha", vaqt: "16:00" },
-      { fan: "Ingliz tili", guruh: "2-guruh", oqt: "Doston", kunlar: "Du, Chor, Ju", vaqt: "14:00" },
-      { fan: "Ingliz tili", guruh: "5-guruh", oqt: "Dilafro'z", kunlar: "Du, Chor, Ju", vaqt: "16:00" }];
+      { fan: "Matematika", guruh: "Aziz", oqt: "Aziz", kunlar: "Se, Pay, Sha", vaqt: "09:00" },
+      { fan: "Matematika", guruh: "Bobur", oqt: "Bobur", kunlar: "Se, Pay, Sha", vaqt: "16:00" },
+      { fan: "Ingliz tili", guruh: "2-guruh", oqt: "Sardor", kunlar: "Du, Chor, Ju", vaqt: "14:00" },
+      { fan: "Ingliz tili", guruh: "5-guruh", oqt: "Gulnora", kunlar: "Du, Chor, Ju", vaqt: "16:00" }];
     const tal = [];
     let n = { Matematika: 1000, "Ingliz tili": 1000 }, k = 0;
     guruhlar.forEach((g, gi) => {
@@ -69,11 +69,11 @@
     tal.filter(t => t.reestr).forEach(t => tolovlar.push({ sana: JORIY + "-10", id: t.id, summa: 420, usul: "Davlat", izoh: "" }));
     tolovlar.sort((a, b) => a.sana < b.sana ? -1 : 1);
     return {
-      guruhlar, tal, jur, tolovlar, testJadval: [], oyliklar: [{ sana: JORIY + "-05", ism: "Murodbek", oy: OTGAN[0], summa: 900, izoh: "" }],
-      oqituvchilar: [{ ism: "Dilafro'z", fan: "Ingliz tili", ulush: 50, tel: "+998 90 000 00 01", tg: true }, { ism: "Diyorbek", fan: "Matematika", ulush: 50, tel: "", tg: true },
-        { ism: "Doston", fan: "Ingliz tili", ulush: 0, tel: "", tg: true }, { ism: "Murodbek", fan: "Matematika", ulush: 50, tel: "", tg: false }],
+      guruhlar, tal, jur, tolovlar, testJadval: [], oyliklar: [{ sana: JORIY + "-05", ism: "Aziz", oy: OTGAN[0], summa: 900, izoh: "" }],
+      oqituvchilar: [{ ism: "Gulnora", fan: "Ingliz tili", ulush: 50, tel: "+998 90 000 00 01", tg: true }, { ism: "Bobur", fan: "Matematika", ulush: 50, tel: "", tg: true },
+        { ism: "Sardor", fan: "Ingliz tili", ulush: 0, tel: "", tg: true }, { ism: "Aziz", fan: "Matematika", ulush: 50, tel: "", tg: false }],
       foy: [{ login: "admin", ism: "Administrator", rol: "admin", oqituvchi: "", faol: true, parol: "admin123", pin: "1234", oxirgi: "" },
-        { login: "murodbek", ism: "Murodbek", rol: "oqituvchi", oqituvchi: "Murodbek", faol: true, parol: "123456", pin: "1234", oxirgi: "" }],
+        { login: "aziz", ism: "Aziz", rol: "oqituvchi", oqituvchi: "Aziz", faol: true, parol: "123456", pin: "1234", oxirgi: "" }],
       soz: { SAYT_PIN_DAQIQA: 60, SAYT_TOKEN_KUN: 30, REESTR_NARX: 659.2, REESTR_ULUSH: 30, MARKAZ_NOMI: "Doston's Academy", MARKAZ_TELEFON: "+998 95 000 00 00", QARZ_ESLATMA_KUNLARI: "10, 20, 30", KUNLIK_SOAT: 19 },
       log: [], sessiya: {}
     };

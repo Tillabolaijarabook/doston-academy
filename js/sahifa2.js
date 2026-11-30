@@ -210,7 +210,7 @@
         const yangi = !u;
         u = u || { login: "", ism: "", rol: "oqituvchi", oqituvchi: "", faol: true };
         const m = modal({ sarl: yangi ? "Yangi xodim" : u.login, html: `<div class="form">
-          <div class="fld"><label>Login</label><input class="inp" id="ul" value="${esc(u.login)}" ${yangi ? "" : "disabled"} autocapitalize="none" placeholder="masalan: diyorbek"></div>
+          <div class="fld"><label>Login</label><input class="inp" id="ul" value="${esc(u.login)}" ${yangi ? "" : "disabled"} autocapitalize="none" placeholder="masalan: bobur"></div>
           <div class="fld"><label>Ism</label><input class="inp" id="ui" value="${esc(u.ism)}"></div>
           <div class="fld"><label>Rol</label><select class="inp" id="ur"><option value="oqituvchi" ${u.rol !== "admin" ? "selected" : ""}>O'qituvchi</option><option value="admin" ${u.rol === "admin" ? "selected" : ""}>Admin</option></select></div>
           <div class="fld" id="uoW"><label>O'qituvchi (guruhlardagi ism)</label><select class="inp" id="uo"><option value="">— tanlang —</option>${d.oqituvchilar.map(o => `<option ${o === u.oqituvchi ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></div>

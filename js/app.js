@@ -18,7 +18,7 @@
     document.body.innerHTML = `<div class="auth"><form class="box" autocomplete="on">
       ${logo()}
       <h2>${esc(markaz())}</h2><p class="s">Boshqaruv paneliga kirish</p>
-      ${API.DEMO ? `<div class="note blue" style="margin-bottom:16px"><div><b>Namuna rejim</b><p>API ulanmagan — ma'lumotlar o'ylab topilgan. Kirish: <b>admin</b> / <b>admin123</b> yoki <b>murodbek</b> / <b>123456</b>, PIN: <b>1234</b></p></div></div>` : ""}
+      ${API.DEMO ? `<div class="note blue" style="margin-bottom:16px"><div><b>Namuna rejim</b><p>API ulanmagan — ma'lumotlar o'ylab topilgan. Kirish: <b>admin</b> / <b>admin123</b> yoki <b>aziz</b> / <b>123456</b>, PIN: <b>1234</b></p></div></div>` : ""}
       <div class="stack">
         <div class="fld"><label for="l">Login</label><input class="inp" id="l" name="username" autocomplete="username" required autocapitalize="none"></div>
         <div class="fld"><label for="p">Parol</label><input class="inp" id="p" name="password" type="password" autocomplete="current-password" required></div>

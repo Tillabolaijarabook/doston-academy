@@ -314,7 +314,7 @@
       html: `<div class="form">
         <div class="fld"><label>Fan</label><select class="inp" id="of" ${yangi ? "" : "disabled"}>${d.fanlar.map(f => `<option ${f.fan === t.fan ? "selected" : ""}>${esc(f.fan)}</option>`).join("")}</select></div>
         <div class="fld"><label>Guruh</label><select class="inp" id="og"><option value="">— tanlang —</option>${gOpt(t.fan)}</select></div>
-        <div class="fld full"><label>FISH (familiya, ism)</label><input class="inp" id="oi" value="${esc(t.ism)}" placeholder="Masalan: Abdullayev Alibek" autocomplete="off"></div>
+        <div class="fld full"><label>FISH (familiya, ism)</label><input class="inp" id="oi" value="${esc(t.ism)}" placeholder="Masalan: Rahimov Sardor" autocomplete="off"></div>
         <div class="fld"><label>Ota-ona telefoni</label><input class="inp" id="ot" value="${esc(t.tel)}" inputmode="tel" placeholder="901234567"></div>
         <div class="fld"><label>Oylik narx (so'm)</label><input class="inp" id="on" value="${t.narx0 ? t.narx0 * 1000 : ""}" inputmode="numeric" placeholder="200000" ${t.reestr ? "disabled" : ""}><span class="small faint">${yangi ? "Bir marta yoziladi, keyingi o'zgarishlar «Moliya» bo'limida" : "Faqat boshlang'ich narx. Oy bo'yicha narx — «Moliya» tugmasi"}</span></div>
         <div class="fld"><label>Qo'shilgan sana</label><input class="inp" type="date" id="oq" value="${esc(t.qosh || UI.bugunK())}"></div>

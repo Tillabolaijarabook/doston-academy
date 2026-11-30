@@ -152,7 +152,7 @@ Bitta bot, kim yozganiga qarab ikki xil menyu ko'rsatadi.
 **Ota-onalar uchun:**
 1. Ota-ona botga /start bosadi → **"📱 Telefon raqamni yuborish"** (Telegram raqamni o'zi tasdiqlaydi).
 2. Raqam bazadagi ota-ona telefoniga mos kelsa — tizim farzand(lar)ni topadi; mos kelmasa — ota-ona farzandi ismini yozadi.
-3. **Saytga bildirishnoma** keladi (va superadminga Telegram xabar): *"Abdullayev Alibek (Matematika, Murodbek guruhi) ning ota-onasi +998 90 … ulanmoqchi"*.
+3. **Saytga bildirishnoma** keladi (va superadminga Telegram xabar): *"Rahimov Sardor (Matematika, Aziz guruhi) ning ota-onasi +998 90 … ulanmoqchi"*.
 4. Superadmin saytda **Tasdiqlash** yoki **Rad etish** ni bosadi.
 5. Tasdiqlangandan keyingina ota-ona ma'lumot oladi (va unga "ulandingiz" xabari boradi). Bir ota-onada bir nechta farzand bo'lishi mumkin.
 
