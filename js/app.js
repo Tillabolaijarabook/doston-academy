@@ -160,7 +160,7 @@
     document.getElementById("yigBtn").onclick = e => { e.preventDefault(); app.classList.toggle("yigilgan"); API.LS.set("da_yig", app.classList.contains("yigilgan") ? "1" : null); };
     document.getElementById("chiqBtn").onclick = async e => { e.preventDefault(); if (await UI.tasdiq("Tizimdan chiqasizmi?", "Chiqish")) API.chiqish(); };
     document.getElementById("temaBtn").onclick = App.temaAlmashtir;
-    document.getElementById("yanBtn").onclick = () => { API.keshTozala(); route(); };
+    document.getElementById("yanBtn").onclick = () => { API.qur(true); if (App.joriyQayta) App.joriyQayta(); };
     document.getElementById("qidir").onclick = palitra;
     const s = document.getElementById("sifat");
     if (s) s.onchange = () => sifatQoy(s.value);
@@ -171,9 +171,19 @@
 
   async function sifatQoy(v) {
     API.setSifatida(v);
-    try { App.men = await API.soro("men"); } catch (e) { toast(e.message, "err"); API.setSifatida(""); App.men = await API.soro("men"); }
-    qobiq(); location.hash = "#/"; route();
+    location.hash = "#/";
+    boshla();
   }
+
+  // Fonda qayta hisoblanayotganini ko'rsatish
+  API.onQur = on => {
+    const c = document.getElementById("sinx"), t = document.getElementById("sinxT");
+    if (!c || !t) return;
+    c.classList.toggle("warn", on);
+    if (on) t.innerHTML = '<span class="spin" style="width:11px;height:11px;vertical-align:-1px"></span> Yangilanmoqda…';
+    else sinxYoz(new Date().toISOString());
+  };
+  API.onYangi = () => { if (App.joriyQayta && !pinVada) App.joriyQayta(); };
 
   function sinxYoz(vaqt) {
     const t = document.getElementById("sinxT");
@@ -216,15 +226,21 @@
   window.addEventListener("hashchange", route);
 
   // Sahifa yuklash: keshda bo'lsa darhol ko'rsatadi, keyin yangisini oladi
+  // Fonda yangilangach shu sahifa jim qayta chiziladi (filtrlar joyida qoladi)
+  App.kalit = (amal, p) => amal + JSON.stringify(p || {}) + API.sifatida;
   App.yukla = async (el, amal, p, chiz) => {
-    const kalit = amal + JSON.stringify(p || {}) + API.sifatida, joy = location.hash;
-    const k = API.kesh(kalit);
+    const kalit = App.kalit(amal, p), joy = location.hash;
+    let k = API.kesh(kalit);
     if (k) chiz(k); else el.innerHTML = `<div class="loading"><span class="spin"></span> Yuklanmoqda…</div>`;
-    const j = await API.soro(amal, p, { kesh: kalit });
-    if (joy !== location.hash) return j;
-    if (!k || JSON.stringify(k) !== JSON.stringify(j)) chiz(j);
-    if (j.yangilandi) sinxYoz(j.yangilandi);
-    return j;
+    const ol = async () => {
+      const j = await API.soro(amal, p, { kesh: kalit });
+      if (joy !== location.hash) return j;
+      if (!k || JSON.stringify(k) !== JSON.stringify(j)) { k = j; if (!document.querySelector(".modal-bg")) chiz(j); }
+      if (j.yangilandi) sinxYoz(j.yangilandi);
+      return j;
+    };
+    App.joriyQayta = () => { if (joy === location.hash) ol().catch(() => { }); };
+    return ol();
   };
 
   // ---------------------------------------------------------------- Qidiruv (Ctrl K)
@@ -261,8 +277,23 @@
   // ---------------------------------------------------------------- Boshlash
   async function boshla() {
     if (!API.token) return kirishEkran();
+    App.joriyQayta = null;
+    // Oxirgi "men" qurilmada bo'lsa — sayt darhol ochiladi, yangisi fonda olinadi
+    const mk = App.kalit("men"), eski = API.kesh(mk);
+    if (eski) {
+      App.men = eski;
+      if (Date.now() - API.pinVaqt() > (eski.pinDaqiqa || 60) * 60000) {   // PIN muddati o'tgan — avval PIN, keyin ma'lumot
+        document.body.innerHTML = "";
+        await pinEkran("PIN");
+        if (!API.token) return;
+      }
+      qobiq(); route(); oldindan();
+      API.soro("men", {}, { kesh: mk }).then(j => { const o = JSON.stringify(App.men.oqituvchilar) + App.men.admin + App.men.sifatida; App.men = j; if (JSON.stringify(j.oqituvchilar) + j.admin + j.sifatida !== o) { qobiq(); route(); } })
+        .catch(e => { if (e.kod !== "KIRISH" && /biriktirilmagan|sifatida/.test(e.message)) { API.setSifatida(""); boshla(); } });
+      return;
+    }
     document.body.innerHTML = `<div class="loading" style="min-height:100vh"><span class="spin"></span> ${esc(markaz())}</div>`;
-    try { App.men = await API.soro("men"); }
+    try { App.men = await API.soro("men", {}, { kesh: mk }); }
     catch (e) {
       if (e.kod === "KIRISH") return;
       if (e.kod === "RUXSAT" || /biriktirilmagan|sifatida/.test(e.message)) { API.setSifatida(""); try { App.men = await API.soro("men"); } catch (x) { return kirishEkran(x.message); } }
@@ -270,7 +301,16 @@
     }
     qobiq();
     route();
+    oldindan();
   }
   App.boshla = boshla;
+
+  // Ko'p ochiladigan sahifalar fonda oldindan yuklanadi — bosilganda darhol chiqadi
+  function oldindan() {
+    setTimeout(() => {
+      const r = App.men.admin ? ["guruhlar", "oquvchilar", "qarzdorlar"] : ["guruhlar", "oquvchilar"];
+      r.reduce((p, a) => p.then(() => API.soro(a, {}, { kesh: App.kalit(a) }).catch(() => { })), Promise.resolve());
+    }, 2500);
+  }
   document.addEventListener("DOMContentLoaded", boshla);
 })();

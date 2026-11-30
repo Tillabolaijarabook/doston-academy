@@ -302,6 +302,7 @@
     sozlamalar(c) { if (!c.admin) X("Faqat admin", "RUXSAT"); return { soz: DB.soz, fanlar: [{ fan: "Matematika", harf: "M", sayt: true }, { fan: "Ingliz tili", harf: "I", sayt: false }], fanHolat: [], versiya: "demo" }; },
     sozSaqla(c, q) { Object.assign(DB.soz, q.soz); Object.keys(q.soz).forEach(k => { if (!isNaN(Number(q.soz[k])) && k !== "MARKAZ_TELEFON" && k !== "MARKAZ_NOMI" && k !== "QARZ_ESLATMA_KUNLARI") DB.soz[k] = Number(q.soz[k]); }); saqla(); return {}; },
     yangila() { return {}; },
+    qur() { return { yangilandi: new Date().toISOString() }; },
     jurnalLog(c) { return { qatorlar: DB.log }; }
   };
 

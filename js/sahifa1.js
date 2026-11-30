@@ -130,7 +130,7 @@
       tugmalar: [{ matn: "Bekor" }, { matn: "Saqlash", cls: "pri", f: async m => {
         const kunlar = Array.from(m.querySelectorAll("input[type=checkbox]:checked")).map(x => ["Yak", "Du", "Se", "Chor", "Pay", "Ju", "Sha"][Number(x.value)]).join(", ");
         const r = await API.soro("guruhSaqla", { yangi, fan: yangi ? qiy(m, "#gf") : g.fan, guruh: yangi ? qiy(m, "#gn") : g.guruh, oqt: qiy(m, "#go"), kunlar, vaqt: qiy(m, "#gv") });
-        API.keshTozala();
+        API.ozgardi();
         toast(r.guruhVaraq === "darhol" ? "Saqlandi. Guruh varag'i bir necha soniyada yangilanadi" : "Saqlandi. Guruh varag'i 1 soat ichida yangilanadi", "ok");
         App.route();
       } }]
@@ -176,24 +176,32 @@
       saqlanmoqda = true;
       const ozg = Array.from(navbat.values()); navbat.clear();
       st('<span class="spin" style="width:12px;height:12px"></span> Saqlanmoqda…');
-      try { await API.soro("belgila", { fan, guruh, ozg }); st(`${ic("check")} Saqlandi`, "var(--green)"); API.keshTozala(); }
-      catch (e) { toast("Saqlanmadi: " + e.message, "err"); st("Saqlanmadi", "var(--red)"); await yukla(d && d.oy); }
+      try { await API.soro("belgila", { fan, guruh, ozg }); st(`${ic("check")} Saqlandi`, "var(--green)"); }
+      catch (e) { toast("Saqlanmadi: " + e.message, "err"); st("Saqlanmadi", "var(--red)"); saqlanmoqda = false; const oy0 = d && d.oy; d = null; await yukla(oy0); }
       finally { saqlanmoqda = false; if (navbat.size) saqla(); }
     }
     const qoy = (id, c, v) => { navbat.set(id + "|" + c, { id, c, v }); st("O'zgarish bor…"); clearTimeout(taymer); taymer = setTimeout(saqla, 700); };
     window.addEventListener("beforeunload", () => { if (navbat.size) saqla(); }, { once: true });
 
     async function yukla(oy) {
-      if (!d) el.innerHTML = `<div class="loading"><span class="spin"></span> Jurnal yuklanmoqda…</div>`;
-      d = await API.soro("jurnal", { fan, guruh, oy });
-      if (darsI < 0 || oy) {
+      const kalit = App.kalit("jurnal", { fan, guruh, oy }), k = API.kesh(kalit), joy = location.hash;
+      if (k && !d) { d = k; tanla(oy); chiz(); }                 // qurilmadagi nusxa — darhol
+      else if (!d) el.innerHTML = `<div class="loading"><span class="spin"></span> Jurnal yuklanmoqda…</div>`;
+      const j = await API.soro("jurnal", { fan, guruh, oy }, { kesh: kalit });
+      if (joy !== location.hash || navbat.size || saqlanmoqda) return;   // belgilash davom etyapti — ustidan yozmaymiz
+      if (d && JSON.stringify(d) === JSON.stringify(j)) return;
+      d = j;
+      tanla(oy);
+      chiz();
+    }
+    function tanla(oy) {
+      if (darsI < 0 || (oy && darsI >= d.darslar.length)) {
         const bugun = d.bugun;
         let i = d.darslar.findIndex(x => x.sana === bugun);
         if (i < 0) { i = -1; d.darslar.forEach((x, k) => { if (x.ochiq && x.sana <= bugun) i = k; }); }
         if (i < 0) i = d.darslar.findIndex(x => x.ochiq);
         darsI = Math.max(i, 0);
       }
-      chiz();
     }
 
     function holatD(qat, i, otdi) {
@@ -263,7 +271,7 @@
     function bog() {
       el.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; chiz(); if (tab === "test") testRoy(); });
       const os = el.querySelector("#oySel");
-      if (os) os.onchange = () => { darsI = -1; yukla(os.value); };
+      if (os) os.onchange = () => { darsI = -1; d = null; yukla(os.value); };
       el.querySelectorAll("[data-dars]").forEach(b => b.onclick = () => { darsI = Number(b.dataset.dars); chiz(); });
       el.querySelectorAll(".jrow .tg:not([disabled])").forEach(b => b.onclick = () => {
         const id = b.closest(".jrow").dataset.id, r = d.qatorlar.find(x => x.id === id), x = d.darslar[darsI], D = b.dataset.t === "D";
@@ -335,7 +343,7 @@
           if (!(await tasdiq(esc(e.message), "Ha, qo'shilsin"))) return false;
           r = await API.soro("oquvchiSaqla", Object.assign(p, { majbur: true }));
         }
-        API.keshTozala();
+        API.ozgardi();
         toast(`${yangi ? "Qo'shildi" : "Saqlandi"}: ${r.id}. ${r.guruhVaraq === "darhol" ? "Guruh varag'i bir necha soniyada yangilanadi" : "Guruh varag'i 1 soat ichida yangilanadi"}`, "ok");
         if (tayyor) tayyor(r); else App.route();
       } }]
@@ -451,7 +459,7 @@
       tugmalar: [{ matn: "Bekor" }, { matn: "Saqlash", cls: "pri", f: async m => {
         const s = v => v === "" ? "" : Math.round(Number(String(v).replace(/\s/g, "")) / 1000 * 100) / 100;
         await API.soro("moliyaSaqla", { id: t.id, narx: t.reestr ? "" : s(qiy(m, "#mn")), oy: qiy(m, "#mo"), cheg: qiy(m, "#mc"), oldingi: s(qiy(m, "#mq")) });
-        API.keshTozala(); toast("Saqlandi", "ok"); App.route();
+        API.ozgardi(); toast("Saqlandi", "ok"); App.route();
       } }]
     });
   }
@@ -473,7 +481,7 @@
         if (sv !== "" && !(Number(sv) > 0)) throw new Error("Summa noto'g'ri");
         if (!(await tasdiq(`<b>${esc(t.ism)}</b> dan ${summa === "" ? "butun qarz" : `<b>${som(summa)}</b>`} — ${esc(usul)}. Tasdiqlaysizmi?`, "Ha, yozilsin"))) return false;
         const r = await API.soro("tolovQosh", { id: t.id, summa, usul, izoh: qiy(el, "#pi"), sana: qiy(el, "#pd") });
-        API.keshTozala();
+        API.ozgardi();
         toast(`Qabul qilindi: ${som(r.summa)}${r.taq ? " → " + r.taq : ""}`, "ok");
         if (tayyor) tayyor(r); else App.route();
       } }]

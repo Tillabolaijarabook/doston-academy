@@ -20,7 +20,7 @@
  *      Berilgan /exec havolani saytdagi js/config.js ga qo'ying.
  * ============================================================
  */
-const SY_VERSIYA = "1.0";
+const SY_VERSIYA = "1.1";
 const SY = { FOY: "Sayt foydalanuvchilar", LOG: "Sayt jurnali" };
 const SY_FOY = ["Login", "Ism", "Rol", "O'qituvchi", "Faol", "Yangi parol", "Parol xesh", "Tuz", "PIN xesh", "Oxirgi kirish"];
 const SY_NATIJA = ["Davomat %", "Vazifa %", "Test %", "Umumiy %", "O'sish"];
@@ -38,7 +38,9 @@ function doPost(e) {
   try { q = JSON.parse(e && e.postData && e.postData.contents || "{}"); }
   catch (x) { return syJson_({ ok: false, xato: "So'rov noto'g'ri" }); }
   try {
-    return syJson_(Object.assign({ ok: true }, syIsh_(q) || {}));
+    const r = Object.assign({ ok: true }, syIsh_(q) || {});
+    if (_syEski) r.eski = true;   // sayt fonda "qur" so'rovini yuboradi
+    return syJson_(r);
   } catch (x) {
     if (!x || !x.kod) console.error((q && q.amal) + ": " + (x && x.stack || x));
     return syJson_({ ok: false, kod: (x && x.kod) || "", xato: String(x && x.message || x) });
@@ -68,7 +70,7 @@ function syIsh_(q) {
     oqituvchilar: syOqituvchilar_, oqituvchiSaqla: syOqituvchiSaqla_, oylikBer: syOylikBer_, oyligim: syOyligim_,
     reestr: syReestr_, oquvchiSaqla: syOquvchiSaqla_, moliyaSaqla: syMoliyaSaqla_, guruhSaqla: syGuruhSaqla_,
     foydalanuvchilar: syFoydalanuvchilar_, foySaqla: syFoySaqla_, parolOzgartir: syParolOzgartir_,
-    sozlamalar: sySozlamalar_, sozSaqla: sySozSaqla_, yangila: syYangilaAmal_, jurnalLog: syLogKor_
+    sozlamalar: sySozlamalar_, sozSaqla: sySozSaqla_, yangila: syYangilaAmal_, jurnalLog: syLogKor_, qur: syQurAmal_
   };
   if (!A[amal]) syX_("Noma'lum amal: " + amal);
   return A[amal](ctx, q);
@@ -149,12 +151,16 @@ function syFoyOxirgi_(sh) {   // A ustundagi oxirgi to'ldirilgan qator (checkbox
   for (let i = v.length - 1; i > 0; i--) if (String(v[i][0]).trim()) return i + 1;
   return 1;
 }
+// Bitta o'qish bilan: foydalanuvchilar + ("Yangi parol" bo'lsa) xeshlash
 function syFoy_() {
-  const sh = syFoyVaraq_();
-  syParollarniXeshla_(sh);
-  const n = syFoyOxirgi_(sh) - 1;
-  if (n < 1) return [];
-  return sh.getRange(2, 1, n, SY_FOY.length).getValues().map((r, i) => ({
+  const sh = syFoyVaraq_(), m = sh.getLastRow();
+  if (m < 2) return [];
+  let v = sh.getRange(2, 1, m - 1, SY_FOY.length).getValues();
+  let n = v.length;
+  while (n > 0 && !String(v[n - 1][0]).trim()) n--;
+  v = v.slice(0, n);
+  if (v.some(r => String(r[5]).trim())) { syParollarniXeshla_(sh); v = sh.getRange(2, 1, n, SY_FOY.length).getValues(); }
+  return v.map((r, i) => ({
     q: i + 2, login: String(r[0]).trim().toLowerCase(), ism: String(r[1]).trim(),
     rol: String(r[2]).trim() === "Admin" ? "admin" : "oqituvchi", oqituvchi: String(r[3]).trim(),
     faol: r[4] === true || /^(ha|true)$/i.test(String(r[4]).trim()),
@@ -281,31 +287,90 @@ function syLogKor_(ctx, q) {
 }
 
 // ============================================================ KESH (tez ishlashi uchun)
-// Og'ir hisob (fan jadvallari + moliya) 2 daqiqa keshda turadi. Saytdan yozilsa — kesh yangilanadi.
-// Jadvalda qo'lda yozilgani ham ko'pi bilan 2 daqiqada saytda ko'rinadi.
-function syVer_() { return syProps_().getProperty("SY_VER") || "0"; }
-function syYangiVer_() { syProps_().setProperty("SY_VER", String(Date.now())); _cfg = null; _fanlar = null; _manba = null; _hisob = null; }
-function syKesh_(nom, fn, soniya) {
-  const c = CacheService.getScriptCache(), k = "SYK_" + syVer_() + "_" + nom;
-  const bosh = c.get(k);
-  if (bosh) {
-    if (bosh.indexOf("@@") !== 0) return JSON.parse(bosh);
-    const n = Number(bosh.slice(2)), kl = [];
-    for (let i = 0; i < n; i++) kl.push(k + "_" + i);
-    const b = c.getAll(kl);
-    if (kl.every(x => b[x])) return JSON.parse(kl.map(x => b[x]).join(""));
-  }
-  const x = fn(), s = JSON.stringify(x), Q = 90000, t = soniya || 120;
-  try {
-    if (s.length <= Q) c.put(k, s, t);
-    else {
-      const o = {}, n = Math.ceil(s.length / Q);
-      for (let i = 0; i < n; i++) o[k + "_" + i] = s.slice(i * Q, (i + 1) * Q);
-      c.putAll(o, t + 5); c.put(k, "@@" + n, t);
-    }
-  } catch (e) { console.warn("Kesh: " + e); }
-  return x;
+// Og'ir hisob (fan jadvallari + moliya) bir marta hisoblanadi va 6 soat keshda turadi.
+// Foydalanuvchi har doim TAYYOR nusxani darhol oladi. Nusxa 3 daqiqadan eski bo'lsa yoki saytdan biror narsa
+// yozilgan bo'lsa — javobda "eski" belgisi bo'ladi va sayt fonda "qur" so'rovini yuboradi (foydalanuvchi kutmaydi).
+// Qo'shimcha: soat 7–22 orasida har 30 daqiqada "saytIsit" triggeri nusxani yangilab turadi.
+const SY_YUMSHOQ = 3 * 60000, SY_QATTIQ = 21600;
+let _syEski = false, _syAsos = null, _syTahlil = {};
+function syKeshOl_(k) {
+  const c = CacheService.getScriptCache(), bosh = c.get(k);
+  if (!bosh) return null;
+  if (bosh.indexOf("@@") !== 0) return JSON.parse(bosh);
+  const n = Number(bosh.slice(2)), kl = [];
+  for (let i = 0; i < n; i++) kl.push(k + "_" + i);
+  const b = c.getAll(kl);
+  return kl.every(x => b[x]) ? JSON.parse(kl.map(x => b[x]).join("")) : null;
 }
+function syKeshQoy_(k, x, t) {
+  const c = CacheService.getScriptCache(), s = JSON.stringify(x), Q = 90000;
+  try {
+    if (s.length <= Q) { c.put(k, s, t); return; }
+    const o = {}, n = Math.ceil(s.length / Q);
+    for (let i = 0; i < n; i++) o[k + "_" + i] = s.slice(i * Q, (i + 1) * Q);
+    c.putAll(o, t); c.put(k, "@@" + n, t);
+  } catch (e) { console.warn("Kesh: " + e); }
+}
+// Yumshoq kesh: bor bo'lsa — darhol qaytaradi (eskirgan bo'lsa belgi qo'yadi), yo'q bo'lsa — hisoblaydi
+function syYumshoq_(k, fn) {
+  const x = syKeshOl_(k);
+  if (x) {
+    const oz = Number(syProps_().getProperty("SY_OZG") || 0);
+    if (Date.now() - x.t > SY_YUMSHOQ || x.t <= oz) _syEski = true;
+    return x.v;
+  }
+  const t = Date.now(), v = fn();
+  syKeshQoy_(k, { t, v }, SY_QATTIQ);
+  return v;
+}
+// Saytdan nimadir yozildi — keyingi so'rovda fonda qayta hisoblanadi
+function syOzgardi_() { syProps_().setProperty("SY_OZG", String(Date.now())); _cfg = null; _fanlar = null; _manba = null; _hisob = null; }
+function syYangiVer_() { syOzgardi_(); }
+
+// Fonda qayta hisoblash (sayt "qur" so'rovi yoki trigger). Bir vaqtda faqat bittasi ishlaydi.
+function syQur_(majbur) {
+  const c = CacheService.getScriptCache();
+  if (c.get("SYA_qurilmoqda")) return { band: true };
+  if (!majbur) {
+    const x = syKeshOl_("SYA_asos"), oz = Number(syProps_().getProperty("SY_OZG") || 0);
+    if (x && Date.now() - x.t <= SY_YUMSHOQ && x.t > oz) return { yangi: true };
+  }
+  c.put("SYA_qurilmoqda", "1", 180);
+  try {
+    const t = Date.now();
+    _cfg = null; _fanlar = null; _manba = null; _hisob = null; _syAsos = null; _syTahlil = {};
+    if (syProps_().getProperty("SY_SINX")) {   // saytdan o'quvchi qo'shilgan/o'zgargan — Moliya ro'yxatiga ham tushiramiz
+      syProps_().deleteProperty("SY_SINX");
+      try { oquvchilarSinx_(); } catch (e) { console.warn("Sinx: " + e); }
+      _manba = null; _hisob = null;
+    }
+    const v = syAsosHisobla_();
+    syKeshQoy_("SYA_asos", { t, v }, SY_QATTIQ);
+    _syAsos = v;
+    const T = syOyTahlilHisobla_(v.joriy);
+    syKeshQoy_("SYA_tahlil_" + v.joriy, { t, v: T }, SY_QATTIQ);
+    _syEski = false;
+    return { yangilandi: v.yangilandi };
+  } finally { c.remove("SYA_qurilmoqda"); }
+}
+function syQurAmal_(ctx, q) {
+  const r = syQur_(!!q.majbur && ctx.u.rol === "admin");
+  try { saytIsitTekshir_(); } catch (e) { }
+  return r;
+}
+
+// Trigger: soat 7–22 orasida har 30 daqiqada nusxani yangilab turadi (ertalab birinchi kirgan ham kutmaydi)
+function saytIsit(e) {
+  const s = Number(Utilities.formatDate(new Date(), TZ, "H"));
+  if (e !== true && (s < 7 || s > 22)) return;
+  try { syQur_(true); } catch (x) { console.error(x && x.stack || x); }
+}
+// Moliyadagi "2) Avtomatik ishlarni yoqish" barcha triggerlarni o'chiradi — shuning uchun o'zi qayta qo'yiladi
+function saytIsitTekshir_() {
+  if (ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === "saytIsit")) return;
+  ScriptApp.newTrigger("saytIsit").timeBased().everyMinutes(30).create();
+}
+function saytTezlashtirish() { saytIsitTekshir_(); saytIsit(true); console.log("✅ Sayt nusxasi tayyor, har 30 daqiqada yangilanadi."); }
 
 function syLock_() {
   const l = LockService.getDocumentLock() || LockService.getScriptLock();
@@ -315,8 +380,11 @@ function syLock_() {
 
 // ============================================================ ASOSIY MA'LUMOT (hamma sahifalar shundan)
 function syAsos_() {
-  return syKesh_("asos", () => {
-    _cfg = null; _fanlar = null; _manba = null; _hisob = null;
+  if (_syAsos) return _syAsos;
+  return (_syAsos = syYumshoq_("SYA_asos", () => { _cfg = null; _fanlar = null; _manba = null; _hisob = null; return syAsosHisobla_(); }));
+}
+function syAsosHisobla_() {
+  {
     const c = cfg_(), S = manba_(), H = hisob_(), L = ledger_();
     // Moliya → O'quvchilar: chegirma, oldingi qarz, oylar bo'yicha narx
     const msh = SpreadsheetApp.getActive().getSheetByName(M.OQU);
@@ -381,9 +449,10 @@ function syAsos_() {
       yangilandi: new Date().toISOString(), oylar: H.oylar, otgan: H.otgan, joriy: H.joriy, kelgusi: H.kelgusi,
       tal, guruhlar, tolovlar, kassa, oqituvchilar, oyliklar, fanlar, fanHolat: Object.keys(_fanHolat).map(l => ({ link: l, holat: _fanHolat[l] })),
       agg: { O: H.aggO, J: H.aggJ, R: H.aggR, JR: H.aggJR }, foiz: H.foiz, rUlush: H.rUlush, ledger: L,
-      cfg: { REESTR_NARX: Number(c.REESTR_NARX) || 0, REESTR_ULUSH: H.rUlush, MARKAZ_NOMI: c.MARKAZ_NOMI || "Doston's Academy", BOSHLANISH_OYI: c.BOSHLANISH_OYI }
+      cfg: { REESTR_NARX: Number(c.REESTR_NARX) || 0, REESTR_ULUSH: H.rUlush, MARKAZ_NOMI: c.MARKAZ_NOMI || "Doston's Academy", BOSHLANISH_OYI: c.BOSHLANISH_OYI },
+      fanId: fanlar_().reduce((o, f) => { o[f.fan] = f.id; return o; }, {})
     };
-  }, 120);
+  }
 }
 
 // O'qituvchining guruhlari (hozir yoki shu oyda dars bergan)
@@ -480,7 +549,11 @@ function syDiqqat_(ctx, A, T) {
 // ============================================================ OY TAHLILI (guruh varaqlaridan: davomat, reestr)
 // Har guruh: o'tilgan / belgilanmagan darslar. Reestr: ishlangan, prognoz, maksimal, yo'qotilgan (ming so'm).
 function syOyTahlil_(oy) {
-  return syKesh_("tahlil_" + oy, () => {
+  if (_syTahlil[oy]) return _syTahlil[oy];
+  return (_syTahlil[oy] = syYumshoq_("SYA_tahlil_" + oy, () => syOyTahlilHisobla_(oy)));
+}
+function syOyTahlilHisobla_(oy) {
+  {
     const A = syAsos_(), narx = A.cfg.REESTR_NARX, bugun = kun_(new Date());
     const tMap = {};
     A.tal.forEach(t => { tMap[t.id] = t; });
@@ -550,7 +623,7 @@ function syOyTahlil_(oy) {
       seriya.push({ kun: i + 1, ish: Math.round(e), prog: Math.round(e + (jamiP - e - q) * rate), maks: Math.round(jamiP) });
     }
     return { oy, guruh, talaba: Object.values(talaba).sort((a, b) => a.ism.localeCompare(b.ism)), R, seriya, kunlar: ox, narx };
-  }, 120);
+  }
 }
 
 function syReestrQisqa_(T, ctx) {
@@ -647,8 +720,8 @@ function syOquvchiSaqla_(ctx, q) {
   } finally { lock.releaseLock(); }
   syLog_(ctx.login, yangi ? "O'quvchi qo'shildi" : "O'quvchi o'zgartirildi", `${id} ${fish} · ${f.fan} · ${guruh} · ${holat}${q.reestr ? " · reestr" : ""}${q.narx ? " · " + q.narx : ""}`);
   const ping = syFanPing_(f);
-  try { _fanlar = null; _manba = null; _hisob = null; oquvchilarSinx_(); } catch (e) { console.warn("Sinx: " + e); }
-  syYangiVer_();
+  syProps_().setProperty("SY_SINX", "1");   // Moliya → O'quvchilar ro'yxati fonda (qur) yangilanadi
+  syOzgardi_();
   return { id, yangi, guruhVaraq: ping };
 }
 
@@ -702,7 +775,7 @@ function syMoliyaSaqla_(ctx, q) {
     }
   } finally { lock.releaseLock(); }
   syLog_(ctx.login, "Moliya ma'lumoti", `${q.id}: chegirma ${q.cheg}, oldingi ${q.oldingi}, narx ${q.narx} (${q.oy || ""} dan)`);
-  syYangiVer_();
+  syOzgardi_();
   return {};
 }
 
@@ -741,7 +814,7 @@ function syGuruhSaqla_(ctx, q) {
   } finally { lock.releaseLock(); }
   syLog_(ctx.login, q.yangi ? "Guruh qo'shildi" : "Guruh o'zgartirildi", `${f.fan} · ${guruh} · ${oqt} · ${kunlar} ${vaqt}`);
   const ping = syFanPing_(f);
-  syYangiVer_();
+  syOzgardi_();
   return { guruhVaraq: ping };
 }
 
@@ -875,7 +948,8 @@ function syTolovlar_(ctx, q) {
 
 function syTolovQosh_(ctx, q) {
   syAdmin_(ctx);
-  const A = syAsos_(), t = A.tal.find(x => x.id === q.id);
+  let t = syAsos_().tal.find(x => x.id === q.id);
+  if (!t) { const m = manba_().talabalar[q.id]; if (m) t = { id: m.id, ism: m.ism, fan: m.fan }; }   // yangi qo'shilgan (nusxada hali yo'q)
   if (!t) syX_("O'quvchi topilmadi");
   const usul = String(q.usul || "Naqd");
   if (!USULLAR.includes(usul)) syX_("To'lov usuli noto'g'ri");
@@ -898,7 +972,7 @@ function syTolovQosh_(ctx, q) {
     natija = sh.getRange(r, 1, 1, 8).getValues()[0];
   } finally { lock.releaseLock(); }
   syLog_(ctx.login, "To'lov", `${t.id} ${t.ism}: ${natija[2]} ming · ${usul}${q.izoh ? " · " + q.izoh : ""}`);
-  syYangiVer_();
+  syOzgardi_();
   return { qator: r, summa: natija[2], oqt: natija[6], taq: natija[7] };
 }
 
@@ -958,7 +1032,7 @@ function syOqituvchiSaqla_(ctx, q) {
     sh.getRange(i + 2, 3, 1, 3).setValues([[q.ulush === "" ? "" : Number(q.ulush) || 0, String(q.tel || ""), String(q.tg || "").trim() || sh.getRange(i + 2, 5).getValue()]]);
   } finally { lock.releaseLock(); }
   syLog_(ctx.login, "O'qituvchi", `${nm}: ulush ${q.ulush}%, tel ${q.tel}`);
-  syYangiVer_();
+  syOzgardi_();
   return {};
 }
 
@@ -979,7 +1053,7 @@ function syOylikBer_(ctx, q) {
     try { oylikTahrir_(sh, sh.getRange(r, OYL_C, 1, 6)); } catch (e) { console.warn("Oylik xabari: " + e); }
   } finally { lock.releaseLock(); }
   syLog_(ctx.login, "Oylik berildi", `${nm}: ${summa} ming (${q.oy})`);
-  syYangiVer_();
+  syOzgardi_();
   return { xabar: sh.getRange(r, OYL_C + 5).getValue() };
 }
 
@@ -1047,22 +1121,29 @@ function sySozSaqla_(ctx, q) {
     sySozYoz_(k, v); ozg.push(`${k}=${v}`);
   });
   syLog_(ctx.login, "Sozlamalar", ozg.join(", "));
-  syYangiVer_();
+  syOzgardi_();
   return {};
 }
 
 // Admin: hammasini hozir yangilash (Moliya: o'quvchilar, statistika, to'lov holati)
 function syYangilaAmal_(ctx) {
   syAdmin_(ctx);
-  syYangiVer_();
+  syOzgardi_();
   try { yangilash_(); } catch (e) { console.warn(e); }
   fanlar_().forEach(f => syFanPing_(f));
-  syYangiVer_();
-  return {};
+  return syQur_(true);
 }
 
 // ============================================================ FAN JADVALLARI BILAN ALOQA
 function syFan_(fan) {
+  const id = (syAsos_().fanId || {})[fan];
+  if (id) {
+    try {
+      const ss = SpreadsheetApp.openById(id), soz = {};
+      ss.getSheetByName(F.SOZ).getDataRange().getValues().forEach(r => { soz[String(r[0]).trim()] = r[1]; });
+      if (String(soz.FAN || "").trim() === fan) return { id, ss, fan, soz };
+    } catch (e) { console.warn("syFan_: " + e); }
+  }
   const f = fanlar_().find(x => x.fan === fan);
   if (!f) syX_("Fan topilmadi: " + fan);
   return f;

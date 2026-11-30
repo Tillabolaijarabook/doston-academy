@@ -167,14 +167,14 @@
             const s = Math.round(Number(qiy(m, "#os").replace(/\s/g, "")) / 1000 * 100) / 100;
             if (!(await tasdiq(`${esc(o.ism)} ga <b>${som(s)}</b> oylik berildi — yozilsinmi?`))) return false;
             const r = await API.soro("oylikBer", { ism: o.ism, summa: s, oy: qiy(m, "#oo"), izoh: qiy(m, "#oi") });
-            API.keshTozala(); toast("Yozildi. " + (r.xabar || ""), "ok"); App.route(); } }] }); });
+            API.ozgardi(); toast("Yozildi. " + (r.xabar || ""), "ok"); App.route(); } }] }); });
       el.querySelectorAll("[data-tah]").forEach(b => b.onclick = () => { const o = top(b.dataset.tah);
         modal({ sarl: o.ism, html: `<div class="form"><div class="fld"><label>Ulush %</label><input class="inp" id="ou" inputmode="numeric" value="${o.ulush}"></div><div class="fld"><label>Telefon</label><input class="inp" id="ot" value="${esc(o.tel)}"></div>
           <div class="fld full"><label>Telegram ID (bo'sh qoldirsangiz o'zgarmaydi)</label><input class="inp" id="og" placeholder="${o.tg ? "kiritilgan" : "@userinfobot dan"}"></div></div>`,
-          tugmalar: [{ matn: "Bekor" }, { matn: "Saqlash", cls: "pri", f: async m => { await API.soro("oqituvchiSaqla", { ism: o.ism, ulush: qiy(m, "#ou"), tel: qiy(m, "#ot"), tg: qiy(m, "#og") }); API.keshTozala(); toast("Saqlandi", "ok"); App.route(); } }] }); });
+          tugmalar: [{ matn: "Bekor" }, { matn: "Saqlash", cls: "pri", f: async m => { await API.soro("oqituvchiSaqla", { ism: o.ism, ulush: qiy(m, "#ou"), tel: qiy(m, "#ot"), tg: qiy(m, "#og") }); API.ozgardi(); toast("Saqlandi", "ok"); App.route(); } }] }); });
       el.querySelectorAll("[data-led]").forEach(b => b.onclick = () => { const o = top(b.dataset.led);
         modal({ sarl: `Hisob tarixi: ${o.ism}`, html: ledgerJadval(o.ledger, d.rUlush) }); });
-      el.querySelectorAll("[data-sif]").forEach(b => b.onclick = async () => { API.setSifatida(b.dataset.sif); App.men = await API.soro("men"); App.boshla(); });
+      el.querySelectorAll("[data-sif]").forEach(b => b.onclick = async () => { API.setSifatida(b.dataset.sif); App.boshla(); });
     });
   };
   function ledgerJadval(l) {
@@ -218,7 +218,7 @@
           <div class="fld" style="justify-content:flex-end;gap:10px"><label class="check"><input type="checkbox" id="uf" ${u.faol ? "checked" : ""}> Faol</label>${yangi ? "" : `<label class="check"><input type="checkbox" id="upin"> PIN ni tozalash</label>`}</div></div>`,
           tugmalar: [{ matn: "Bekor" }, { matn: "Saqlash", cls: "pri", f: async el => {
             await API.soro("foySaqla", { yangi, login: qiy(el, "#ul"), ism: qiy(el, "#ui"), rol: qiy(el, "#ur"), oqituvchi: qiy(el, "#uo"), parol: qiy(el, "#up"), faol: qiy(el, "#uf"), pinTozala: qiy(el, "#upin") || false });
-            API.keshTozala(); toast("Saqlandi", "ok"); App.route(); } }] });
+            toast("Saqlandi", "ok"); App.route(); } }] });
         const r = m.el.querySelector("#ur"), w = m.el.querySelector("#uoW");
         const k = () => { w.style.display = r.value === "admin" ? "none" : ""; };
         r.onchange = k; k();
@@ -252,10 +252,10 @@
         const o = {};
         el.querySelectorAll("[data-k]").forEach(i => { if (String(s[i.dataset.k]) !== i.value.trim()) o[i.dataset.k] = i.value.trim(); });
         if (!Object.keys(o).length) return toast("O'zgarish yo'q");
-        try { await API.soro("sozSaqla", { soz: o }); API.keshTozala(); toast("Saqlandi", "ok"); if (o.SAYT_PIN_DAQIQA) App.men.pinDaqiqa = Number(o.SAYT_PIN_DAQIQA); App.route(); } catch (e) { toast(e.message, "err"); }
+        try { await API.soro("sozSaqla", { soz: o }); API.ozgardi(); toast("Saqlandi", "ok"); if (o.SAYT_PIN_DAQIQA) App.men.pinDaqiqa = Number(o.SAYT_PIN_DAQIQA); App.route(); } catch (e) { toast(e.message, "err"); }
       };
       el.querySelector("#sYan").onclick = async e => { const b = e.currentTarget; b.disabled = true; b.innerHTML = '<span class="spin"></span> Yangilanmoqda (1 daqiqagacha)…';
-        try { await API.soro("yangila"); API.keshTozala(); toast("Yangilandi", "ok"); App.route(); } catch (x) { toast(x.message, "err"); b.disabled = false; } };
+        try { await API.soro("yangila"); toast("Yangilandi", "ok"); App.route(); } catch (x) { toast(x.message, "err"); b.disabled = false; } };
     });
   };
 
