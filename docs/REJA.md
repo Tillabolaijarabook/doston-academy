@@ -1,6 +1,6 @@
 # Doston Academy — Supabase'ga o'tish rejasi (v2)
 
-> Holat: **reja** (tasdiqlash uchun). Hozirgi ishlab turgan tizim — Google Sheets + Apps Script (v11.0) va sayt v1.
+> Holat: **reja tasdiqlandi** (qarorlar 10-bo'limda). Hozirgi ishlab turgan tizim — Google Sheets + Apps Script (v11.0) va sayt v1.
 > Maqsad: hamma narsa **faqat saytda**, tez (0.1–0.3 soniya), xavfsiz rollar bilan; Telegram bot — xodimlar va **ota-onalar** uchun;
 > oxirida **Kelajak edu** bilan ulanish.
 
@@ -34,48 +34,18 @@
 
 ---
 
-## 2. Rollar va ruxsatlar
+## 2. Rollar, filiallar va kirish
 
 | Rol | Kim | Nimani qiladi |
 |---|---|---|
-| **Superadmin** | Markaz egasi | Hammasi + rollarni yaratish, ruxsatlarni berish, sozlamalar, oyni yopish |
-| **Admin** (turli rollar) | Xodimlar | Faqat berilgan ruxsatlar (pastdagi ro'yxatdan belgilanadi) |
-| **O'qituvchi** | Ustozlar | Faqat o'z guruhlari: davomat, vazifa, test; o'z oyligi; to'lov holati (summasiz) |
-| **Ota-ona** | Telegram bot orqali | Faqat o'z farzand(lar)i natijalari va xabarnomalar |
+| **Superadmin** | Markaz egasi (bir nechta bo'lishi mumkin) | Hammasi, **barcha filiallar** (yuqorida filial tanlovi: "Barcha filiallar" / bitta filial), xodimlar, sozlamalar, oyni yopish, ota-ona so'rovlarini tasdiqlash, istalgan o'qituvchi "sifatida" ko'rish |
+| **O'qituvchi** | Ustozlar | Faqat **o'z guruhlari**: davomat, vazifa, test; o'z oyligi; guruhidagi to'lov holati (summasiz). Boshqa filial / guruhni bazadan ham ololmaydi |
+| **Ota-ona** | Faqat Telegram bot | Superadmin tasdiqlagandan keyin — faqat o'z farzand(lar)i ma'lumoti |
 
-**Ruxsatlar ro'yxati** (rolga belgilab beriladi):
-
-| Ruxsat | Tavsif |
-|---|---|
-| `oquvchi.kor` / `oquvchi.boshqar` | O'quvchilarni ko'rish / qo'shish, tahrirlash, "Ketgan" qilish |
-| `guruh.boshqar` | Guruh, dars jadvali, o'qituvchi biriktirish |
-| `davomat.hammasi` | Har qanday guruh jurnalini belgilash |
-| `tolov.qabul` | To'lov qabul qilish |
-| `tolov.tuzat` | To'lovni bekor qilish / tuzatish (izoh bilan, o'chirilmaydi) |
-| `moliya.kor` | Statistika, hisobotlar, qarzdorlar summalari |
-| `narx.boshqar` | Narx, chegirma, oldingi qarz |
-| `oylik.berish` | O'qituvchiga oylik berish |
-| `oqituvchi.boshqar` | O'qituvchilar, ulush % |
-| `reestr.boshqar` | Reestr ma'lumotlari, Kelajak edu |
-| `xodim.boshqar` | Xodimlar, loginlar, rollar |
-| `bot.xabar` | Ota-onalarga ommaviy xabar |
-| `oy.yopish` | Oyni yopish (summalarni muzlatish) |
-| `sozlamalar` | Tizim sozlamalari |
-
-**Tayyor rollar** (o'zgartirsa bo'ladi):
-
-| Rol | Ruxsatlari |
-|---|---|
-| Bosh admin | hammasi (rollardan tashqari) |
-| Kassir | `tolov.qabul`, `oquvchi.kor`, `moliya.kor` (faqat qarzdorlar) |
-| O'quv bo'limi | `oquvchi.boshqar`, `guruh.boshqar`, `davomat.hammasi` |
-| Reestr mas'uli | `reestr.boshqar`, `oquvchi.kor` |
-
-* Admin rolini **fan** (yoki keyinchalik filial) bo'yicha cheklash mumkin: masalan, faqat Ingliz tili.
-* Superadmin istalgan xodim **"sifatida"** ko'ra oladi (hozirgidek).
-* **Kirish**: login + parol (bir marta) → har N daqiqada **PIN**. PIN baza darajasida tekshiriladi: muddati o'tsa, so'rovlar rad etiladi.
-
----
+* Hozircha alohida admin rollari **kerak emas**. Baza kelajakda "Admin" rolini (ruxsatlar bilan) qo'shishga tayyor qilib quriladi.
+* **Filiallar**: har guruh bitta filialga tegishli; o'qituvchi bir yoki bir nechta filialga biriktiriladi. Hisobotlar filial bo'yicha ham, umumiy ham chiqadi.
+* **Kirish**: login + parol (bir marta) → har N daqiqada **PIN** (N — sozlamada). PIN baza darajasida tekshiriladi: muddati o'tsa, so'rovlar rad etiladi; 5 marta xato — qayta login.
+* Til — faqat **o'zbekcha**.
 
 ## 3. Baza tuzilmasi (asosiy jadvallar)
 
@@ -83,21 +53,24 @@
 | Jadval | Asosiy ustunlar |
 |---|---|
 | `fanlar` | id, nom (Matematika, Ingliz tili), id_harf (M, I) |
-| `xodimlar` | id, auth_id, login, ism, telefon, telegram_id, rol_id, faol, pin_xesh |
-| `rollar`, `rol_ruxsat` | rol nomi; ruxsatlar ro'yxati; fan cheklovi |
+| `filiallar` | id, nom, manzil, telefon, faol |
+| `xodimlar` | id, auth_id, login, ism, telefon, telegram_id, rol (superadmin / oqituvchi; kelajakda admin), faol, pin_xesh |
+| `xodim_filial` | o'qituvchi qaysi filial(lar)da ishlaydi |
 | `oqituvchi_ulush` | xodim_id, ulush_foiz, reestr_ulush_foiz, qaysi oydan (tarix saqlanadi) |
 | `sozlamalar` | kalit → qiymat (PIN muddati, reestr narxi, yaxlitlash, bot soatlari…) |
 
 **O'quv jarayoni**
 | Jadval | Asosiy ustunlar |
 |---|---|
-| `guruhlar` | id, fan_id, nom, oqituvchi_id, dars_kunlari, vaqt, holat |
-| `oquvchilar` | id, **kod** (M-1001 — hozirgi ID saqlanadi), fish, tugilgan_sana, ota_ona_tel, qo'shimcha tel, reestr (ha/yo'q) |
-| `azolik` | oquvchi_id, guruh_id, **boshlanish**, **tugash**, holat (Faol/Ketgan) — hozirgi "Guruh tarixi" |
-| `darslar` | id, guruh_id, sana, holat (rejada / o'tildi / bekor), ochilgan_vaqt |
-| `davomat` | dars_id, oquvchi_id, **keldi**, **vazifa**, belgilagan, vaqt, manba (sayt / kelajak_edu) |
+| `guruhlar` | id, filial_id, fan_id, nom, oqituvchi_id, dars_kunlari, vaqt, holat |
+| `guruh_oqituvchi` | guruh o'qituvchilari tarixi (oy qaysi ustozga yozilishini aniqlaydi) |
+| `oquvchilar` | id, fish, tugilgan_sana, ota_ona_tel, qo'shimcha tel — **shaxs** (bitta bola — bitta yozuv) |
+| `yozilishlar` | oquvchi_id, fan_id, **kod** (M-1001 / I-1034 — hozirgi ID saqlanadi), reestr, oldingi qarz, qo'shilgan, holat — bolaning har bir fandagi "hisobi" |
+| `azolik` | yozilish_id, guruh_id, **boshlanish**, **tugash** — hozirgi "Guruh tarixi" |
+| `darslar` | id, guruh_id, sana, holat (rejada / bekor) — jadvaldan avtomatik yaratiladi; dars **o'sha kuni 07:00 da** ochiladi |
+| `davomat` | dars_id, yozilish_id, **keldi**, **vazifa**, belgilagan, vaqt, manba (sayt / kelajak_edu) |
 | `testlar` | id, guruh_id, sana, max_ball, nomi |
-| `test_ballari` | test_id, oquvchi_id, ball |
+| `test_ballari` | test_id, yozilish_id, ball |
 
 **Moliya**
 | Jadval | Asosiy ustunlar |
@@ -114,13 +87,15 @@
 | Jadval | Asosiy ustunlar |
 |---|---|
 | `reestr_malumot` | oquvchi_id, jshshir (PINFL), hujjat seriya/raqam, kelajak_edu_id, to'garak kodi, holat |
+| `reestr_narx` | oydan, to'liq narx, **davlat ulushi %** (hozir 100), **ota-ona ulushi %** (hozir 0 — keyin o'zgartirsa bo'ladi) |
 | `reestr_davomat_tashqi` | oquvchi_id, sana, keldi, manba, import_vaqti |
 
 **Ota-onalar va bot**
 | Jadval | Asosiy ustunlar |
 |---|---|
 | `ota_onalar` | id, telegram_id, telefon, ism, til, faol |
-| `ota_ona_farzand` | ota_ona_id, oquvchi_id, tasdiqlangan, usul (telefon / taklif kodi) |
+| `ota_ona_farzand` | ota_ona_id, oquvchi_id, holat (kutilmoqda / tasdiqlangan / rad), so'rov vaqti, tasdiqlagan |
+| `bildirishnomalar` | saytdagi qo'ng'iroqcha: ota-ona so'rovi, muammolar |
 | `bot_sozlama` | ota-ona qaysi xabarlarni olishni xohlaydi |
 | `xabar_navbat` | kimga, turi, matn/rasm, holat, urinishlar |
 | `amallar_jurnali` | kim, jadval, amal, eski, yangi, vaqt |
@@ -140,11 +115,12 @@
 bosh sahifa ("Diqqat talab qiladi" bilan), guruhlar, davomat jurnali (keldi / vazifa / test), o'quvchilar va o'quvchi kartasi, reestr (ishlangan / prognoz / maksimal, yo'qotilgan summa), to'lovlar, qarzdorlar, o'qituvchilar va oylik, xodimlar, sozlamalar, amallar jurnali, qidiruv (Ctrl K), tun/kun rejimi, telefon ko'rinishi.
 
 **Yangi:**
-* **Rollar** sahifasi — rol yaratish, ruxsat belgilash.
+* **Filiallar** — filial qo'shish; yuqorida filial tanlovi (superadmin uchun).
+* **Bildirishnomalar** (qo'ng'iroqcha) — ota-ona ulanish so'rovlari: tasdiqlash / rad etish.
 * **Oyni yopish** — oy summalarini muzlatish (tasdiq bilan); yopilgan oyni faqat superadmin ochadi.
 * **To'lovni bekor qilish** — o'chirilmaydi, "bekor qilingan" deb belgilanadi (sababi bilan).
 * **To'lov cheki** — ota-onaga Telegram orqali (avtomatik) va chop etish.
-* **Ota-onalar** sahifasi — kim ulangan, kim ulanmagan, taklif kodi / QR, ommaviy xabar.
+* **Ota-onalar** sahifasi — kim ulangan, kim kutilmoqda, kim ulanmagan; ommaviy xabar.
 * **Excel'ga yuklab olish** — har jadval va hisobotdan.
 
 **Hisobotlar ro'yxati:**
@@ -174,16 +150,19 @@ Bitta bot, kim yozganiga qarab ikki xil menyu ko'rsatadi.
 * Rasmli hisobotlar: 1-bosqichda chiroyli formatlangan matn, keyin rasm (Edge Function'da PNG chiziladi).
 
 **Ota-onalar uchun:**
-* **Ulanish**: botga /start → "📱 Telefon raqamni yuborish" tugmasi. Raqam bazadagi ota-ona telefoniga mos kelsa — farzand(lar)i avtomatik ulanadi. Telegram raqamni o'zi tasdiqlaydi, shuning uchun soxta raqam yuborib bo'lmaydi.
-* Mos kelmasa — admin bergan **taklif kodi / QR** orqali.
-* Bir ota-onada bir nechta farzand bo'lsa — hammasi bitta ro'yxatda.
+1. Ota-ona botga /start bosadi → **"📱 Telefon raqamni yuborish"** (Telegram raqamni o'zi tasdiqlaydi).
+2. Raqam bazadagi ota-ona telefoniga mos kelsa — tizim farzand(lar)ni topadi; mos kelmasa — ota-ona farzandi ismini yozadi.
+3. **Saytga bildirishnoma** keladi (va superadminga Telegram xabar): *"Abdullayev Alibek (Matematika, Murodbek guruhi) ning ota-onasi +998 90 … ulanmoqchi"*.
+4. Superadmin saytda **Tasdiqlash** yoki **Rad etish** ni bosadi.
+5. Tasdiqlangandan keyingina ota-ona ma'lumot oladi (va unga "ulandingiz" xabari boradi). Bir ota-onada bir nechta farzand bo'lishi mumkin.
 
 | Menyu | Nima ko'rsatadi |
 |---|---|
-| 📊 Natijalar | Shu oy: davomat %, vazifa %, test ballari, umumiy %, guruhdagi o'rni (ixtiyoriy) |
+| 👤 Farzandim | Qaysi fan, qaysi guruh, o'qituvchi, dars kunlari va vaqti |
+| 📊 Natijalar | Shu oy: davomat %, vazifa %, test ballari, umumiy % (o'zlashtirish), o'tgan oyga nisbatan o'sish |
 | 📅 Davomat | Oxirgi darslar: keldi / kelmadi / vazifa |
 | 📝 Testlar | Har test bali va maksimal ball |
-| 💳 To'lov | Shu oy to'landimi, qarz bormi (summasini ko'rsatish — sozlamaga bog'liq) |
+| 💳 To'lov | Oylik to'lov summasi, to'langan, **qarz summasi** va qaysi oylar uchun |
 | ☎️ Bog'lanish | Markaz va o'qituvchi telefoni |
 
 **Avtomatik xabarlar** (ota-ona sozlamadan o'chirib qo'ya oladi):
@@ -253,12 +232,19 @@ Har bosqich oxirida siz sinab ko'rasiz; keyingisiga tasdiqdan keyin o'tiladi.
 
 ---
 
-## 10. Hal qilinishi kerak bo'lgan savollar
+## 10. Qabul qilingan qarorlar
 
-1. Hammasi faqat saytdami (o'qituvchilar Google jadvalni ishlatmaydi)? — *kutilmoqda*
-2. Davomat ustuni darsdan 1 kun oldin ochilsinmi yoki dars kuni? — *kutilmoqda*
-3. Reestr: hammasini davlat to'laydimi yoki ota-ona ham qisman to'laydimi (masalan, 80 / 20)? — *kutilmoqda*
-4. Ota-ona botda **to'lov summasini** ko'rsinmi yoki faqat "to'langan / qarz bor"? — *kutilmoqda*
-5. Qaysi admin rollari kerak (2-bo'limdagi tayyor rollar yetadimi)? — *kutilmoqda*
-6. Filiallar bormi yoki rejadami? — *kutilmoqda*
-7. Ota-onalar uchun bot tili: faqat o'zbekcha yoki rus tili ham? — *kutilmoqda*
+1. **Faqat sayt.** Google Sheets'dan voz kechiladi; eski jadvallar faqat oldingi ma'lumotni ko'rish uchun (o'qish rejimida) qoladi.
+2. **Dars kuni 07:00 da** ochiladi (darsdan oldin). Superadmin kerak bo'lsa qo'lda oldinroq ochadi.
+3. **Reestr** — hozircha hammasini davlat to'laydi; keyinchalik ota-ona ulushi qo'shilishi mumkin (sozlamada %).
+4. **Ota-ona** ko'radi: guruhi, davomat, o'zlashtirish (natijalar), oylik to'lov va qarz summasi. Ulanish — telefon raqam orqali, **har bir so'rovni superadmin saytda tasdiqlaydi**.
+5. **Rollar**: superadmin va o'qituvchi (+ ota-ona botda). Alohida admin rollari hozircha kerak emas.
+6. **Filiallar** rejada: superadmin barcha filiallarga kiradi, o'qituvchi faqat o'z guruhlariga.
+7. Til — **faqat o'zbekcha**.
+
+## 11. Texnik qarorlar
+* Bir bola bir nechta fanda o'qishi mumkin: **shaxs** (`oquvchilar`) bitta, fan bo'yicha **yozilish** (`yozilishlar`, kod M-1001 / I-1034) alohida. Ko'chirishda bir xil ism + ota-ona telefoni bo'yicha birlashtiriladi, shubhali juftlar sizga tasdiq uchun ro'yxat qilib beriladi.
+* Saytdan bazaga yozish faqat **baza funksiyalari** (RPC) orqali: tekshiruv + jurnal bir joyda; jadvallarga to'g'ridan-to'g'ri yozish yopiq.
+* Sahifalar uchun baza funksiyalari hozirgi API bilan **bir xil shakldagi** javob qaytaradi — hozirgi sayt sahifalari deyarli o'zgarmay ishlaydi.
+* Xodim yaratish va parol tiklash — Edge Function orqali (maxfiy kalit faqat serverda).
+* Summalar bazada so'mda (butun son).
