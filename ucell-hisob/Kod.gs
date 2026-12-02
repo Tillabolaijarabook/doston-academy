@@ -55,6 +55,7 @@ var BASE_HEADERS = ['Baza nomi', 'Havola (Google Sheets)', 'Holat'];
 
 var BAZADA_YOQ = "Bazada yo'q";
 var BAZADA_BOR = 'Bor';
+var EGASI_YOQ = 'Egasi aniqlanmagan';
 var OYLAR = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr'];
 var TZ = 'Asia/Tashkent';
 var PUL_FORMAT = '#,##0.00';
@@ -224,6 +225,14 @@ function onEdit(e) {
     if (sh.getName() !== SH.NUM || e.range.getLastRow() < 2) return;
     var ss = sh.getParent();
     var c1 = e.range.getColumn(), c2 = e.range.getLastColumn();
+    if (c1 <= C.FIO && c2 >= C.FIO) {
+      // Egasi yozilgan qatorlarda "Egasi aniqlanmagan" belgisi olinadi (keyingi baza tekshiruvida holati aniqlanadi)
+      var fr = e.range.getRow(), fn = e.range.getNumRows();
+      var fv = sh.getRange(fr, C.FIO, fn, 1).getValues(), jv = sh.getRange(fr, C.BAZADA, fn, 1).getValues();
+      var oz = false;
+      for (var q = 0; q < fn; q++) if (String(fv[q][0]).trim() && jv[q][0] === EGASI_YOQ) { jv[q][0] = ''; oz = true; }
+      if (oz) sh.getRange(fr, C.BAZADA, fn, 1).setValues(jv);
+    }
     // O'chirilgan / Bo'shagan sana, istisno, FIO yoki holat o'zgarsa — 🔔 ro'yxati darhol yangilanadi
     [C.FIO, C.OCHIR, C.BOSH, C.ISTISNO, C.BAZADA].some(function (c) { return c >= c1 && c <= c2; }) && ogohlantirishniYangilash_(ss);
     if (e.range.getNumRows() !== 1 || e.range.getNumColumns() !== 1 || e.range.getRow() < 2) return;
@@ -366,7 +375,9 @@ function fakturalarniTekshirish() {
       inv.getRange(i + 2, 2, 1, 4).setValues([[f.davr, Object.keys(f.raqamlar).length, jami,
         '✅ O\'qildi ' + Utilities.formatDate(new Date(), TZ, 'dd.MM.yyyy HH:mm') + (f.izoh ? ' — ' + f.izoh : '')]]);
       if (f.yangiUrl) inv.getRange(i + 2, 1).setValue(f.yangiUrl);
-      xabar.push(f.davr + ': ' + Object.keys(f.raqamlar).length + ' ta raqam');
+      var yangi = yangiRaqamlarniQoshish_(ss, f);
+      xabar.push(f.davr + ': ' + Object.keys(f.raqamlar).length + ' ta raqam' +
+        (yangi ? ' — ' + yangi + ' ta YANGI raqam Raqamlar\'ga qo\'shildi (egasi aniqlanmagan 🔔)' : ''));
     } catch (e) {
       inv.getRange(i + 2, 5).setValue('❌ ' + e.message);
       xabar.push('Qator ' + (i + 2) + ': xato — ' + e.message);
@@ -403,6 +414,28 @@ function fakturaOqish_(url) {
   if (!natija) throw new Error('Faktura formati tanilmadi ("MSISDN" va "ИТОГО" ustunlari topilmadi)');
   natija.izoh = izoh; natija.yangiUrl = yangiUrl;
   return natija;
+}
+
+/**
+ * Fakturada bor, Raqamlar varag'ida yo'q raqamlarni Raqamlar'ga qo'shadi.
+ * Fakturada egasi ko'rsatilmaydi — FIO bo'sh qoladi va 🔔 ro'yxatiga "Egasi aniqlanmagan" bo'lib chiqadi.
+ */
+function yangiRaqamlarniQoshish_(ss, faktura) {
+  var num = ss.getSheetByName(SH.NUM);
+  var n = num.getLastRow() - 1;
+  var bor = {};
+  if (n > 0) num.getRange(2, C.RAQAM, n, 1).getValues().forEach(function (r) { var k = raqamNorm(r[0]); if (k) bor[k] = true; });
+  var qatorlar = yangiRaqamQatorlari(faktura, bor, function (t) { return tarifNarxi_(ss, t); });
+  if (!qatorlar.length) return 0;
+  var start = num.getLastRow() + 1;
+  num.getRange(start, C.RAQAM, qatorlar.length, 1).setNumberFormat('@');
+  num.getRange(start, 1, qatorlar.length, NUM_HEADERS.length).setValues(qatorlar);
+  num.getRange(start, C.USHLANMASIN, qatorlar.length, 2).insertCheckboxes();
+  num.getRange(start, C.SUMMA, qatorlar.length, 1).setNumberFormat(PUL_FORMAT);
+  num.getRange(start, C.FAOL, qatorlar.length, 3).setNumberFormat(SANA_FORMAT);
+  num.getRange(start, 1, qatorlar.length, NUM_HEADERS.length).setBackground('#fff3cd');
+  ogohlantirishniYangilash_(ss);
+  return qatorlar.length;
 }
 
 function idAjrat_(url) {
@@ -526,6 +559,7 @@ function ushlanmaniHisoblash() {
     if (b !== ui.Button.YES) return;
   }
 
+  var yangiSoni = faktura ? yangiRaqamlarniQoshish_(ss, faktura) : 0;
   var num = ss.getSheetByName(SH.NUM);
   var raqamlar = num.getLastRow() > 1 ? num.getRange(2, 1, num.getLastRow() - 1, NUM_HEADERS.length).getValues() : [];
   var hist = ss.getSheetByName(SH.HIST);
@@ -543,7 +577,9 @@ function ushlanmaniHisoblash() {
   ui.alert('✅ ' + oyNomi(oy) + ' ushlanmasi hisoblandi',
     'Xodimlar: ' + natija.xodimlar.length + '\nJami ushlanma: ' + pul(natija.jami.jami) +
     '\n  bazaviy: ' + pul(natija.jami.baza) + '\n  qo\'shimcha (' + oyNomi(oldingi) + '): ' + pul(natija.jami.qosh) +
-    '\n\nTekshiruv: ' + natija.tekshiruv.length + ' ta holat ("Tafsilot ' + oy + '" varag\'i oxirida).', ui.ButtonSet.OK);
+    '\n\nTekshiruv: ' + natija.tekshiruv.length + ' ta holat ("Tafsilot ' + oy + '" varag\'i oxirida).' +
+    (yangiSoni ? '\n\n🔔 Fakturada ' + yangiSoni + ' ta yangi raqam topildi va Raqamlar\'ga qo\'shildi. ' +
+      'Egasi aniqlanmagan — FIO va faollashtirilgan sanani yozing, keyin qayta hisoblang.' : ''), ui.ButtonSet.OK);
 }
 
 function natijaniYozish_(ss, oy, oldingi, n, fakturaBor) {
@@ -731,7 +767,7 @@ function hisobla(raqamlar, tarixRows, faktura, oy) {
   raqamlar.forEach(function (row) {
     var raqam = raqamNorm(row[C.RAQAM - 1]);
     if (!raqam) { qoshimchaUstun.push(['']); return; }
-    var fio = String(row[C.FIO - 1] || '').trim() || '(egasi yozilmagan)';
+    var fio = String(row[C.FIO - 1] || '').trim();
     var t = tarix[raqam] || [];
     var b = oylikBaza(row, t, oy);
     var bo = oylikBaza(row, t, oldingi);
@@ -743,6 +779,11 @@ function hisobla(raqamlar, tarixRows, faktura, oy) {
     qoshimchaUstun.push([faktura ? qosh : '']);
 
     if (!b.faol && !fi && !bo.faol) return; // eski o'chirilgan, hisobga kirmaydi
+    if (!fio) {
+      tekshiruv.push({ raqam: raqam, fio: '', muammo: '🔔 ' + EGASI_YOQ + ' — hech kimdan ushlanmadi (bazaviy ' + b.summa +
+        ', qo\'shimcha ' + qosh + ')', summa: yaxlit(b.summa + qosh) });
+      return;
+    }
     var izoh = [];
     if (b.izoh) izoh.push(b.izoh);
     if (fi && itogo - bo.summa < -1) izoh.push('faktura bazaviydan kam (' + yaxlit(itogo) + ')');
@@ -897,7 +938,7 @@ function bazaTahlil(varaqlar) {
 
 /** Raqam egasining bazadagi holati: {holat:'Bor'|"Bo'shagan dd.mm.yyyy"|"Bazada yo'q", jsh} */
 function xodimHolati(fio, jsh, baza) {
-  if (!fio) return { holat: '' };
+  if (!String(fio || '').trim()) return { holat: EGASI_YOQ };
   var j = jshNorm(jsh);
   if (j && baza.jsh[j]) return { holat: BAZADA_BOR, jsh: j };
   var k = ismKalit(fio);
@@ -912,6 +953,28 @@ function xodimHolati(fio, jsh, baza) {
   return { holat: BAZADA_YOQ, jsh: '' };
 }
 
+/** Fakturadagi yangi raqamlar uchun Raqamlar qatorlari. bor: {raqam:true}, narx: tarif → summa|null */
+function yangiRaqamQatorlari(faktura, bor, narx) {
+  var out = [];
+  Object.keys(faktura.raqamlar).sort().forEach(function (r) {
+    if (bor[r]) return;
+    var f = faktura.raqamlar[r];
+    var summa = narx ? narx(f.tarif) : null;
+    var row = new Array(NUM_HEADERS.length).fill('');
+    row[C.RAQAM - 1] = r;
+    row[C.TARIF - 1] = f.tarif;
+    row[C.SUMMA - 1] = summa === null || summa === undefined ? '' : summa;
+    row[C.USHLANMASIN - 1] = false;
+    row[C.ISTISNO - 1] = false;
+    row[C.BAZADA - 1] = EGASI_YOQ;
+    row[C.IZOH - 1] = faktura.davr + ' fakturasidan avtomatik qo\'shildi (ИТОГО ' + yaxlit(f.itogo) + ')' +
+      (summa === null || summa === undefined ? '; tarif narxi Tariflar\'da yo\'q — oylik to\'lovni yozing' : '') +
+      '; egasini va faollashtirilgan sanani yozing';
+    out.push(row);
+  });
+  return out;
+}
+
 /** Raqamlar varag'idagi J ustuni qiymati ogohlantirish beradimi */
 function ogohlantirishmi(j) {
   return j !== '' && j !== null && j !== undefined && j !== BAZADA_BOR && j !== '—';
@@ -920,5 +983,5 @@ function ogohlantirishmi(j) {
 // Node.js testlari uchun eksport (Google Apps Script'da e'tiborsiz qoladi)
 if (typeof module !== 'undefined') {
   module.exports = { raqamNorm: raqamNorm, oylikBaza: oylikBaza, fakturaParse: fakturaParse, hisobla: hisobla,
-    ismKalit: ismKalit, bazaTahlil: bazaTahlil, xodimHolati: xodimHolati, varaqTuri: varaqTuri, oyQosh: oyQosh, C: C, BAZADA_YOQ: BAZADA_YOQ };
+    ismKalit: ismKalit, yangiRaqamQatorlari: yangiRaqamQatorlari, bazaTahlil: bazaTahlil, xodimHolati: xodimHolati, varaqTuri: varaqTuri, oyQosh: oyQosh, C: C, BAZADA_YOQ: BAZADA_YOQ };
 }
