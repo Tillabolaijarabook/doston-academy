@@ -118,12 +118,13 @@ function sozlash() {
   num.setColumnWidth(C.IZOH, 320);
   var all = num.getRange(2, 1, maxR - 1, NUM_HEADERS.length);
   num.setConditionalFormatRules([
-    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=$F2<>""')
+    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=LEN($F2)>0')
       .setBackground('#e0e0e0').setFontColor('#777777').setRanges([all]).build(),
-    SpreadsheetApp.newConditionalFormatRule()
-      .whenFormulaSatisfied('=AND($J2<>"",$J2<>"' + BAZADA_BOR + '",$J2<>"—",$F2="",$G2="",$I2<>TRUE)')
-      .setBackground('#f8d7da').setRanges([all]).build(),
-    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=$H2=TRUE')
+    SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo(BAZADA_YOQ)
+      .setBackground('#f8d7da').setFontColor('#c00000').setRanges([num.getRange(2, C.BAZADA, maxR - 1, 1)]).build(),
+    SpreadsheetApp.newConditionalFormatRule().whenTextStartsWith("Bo'shagan")
+      .setBackground('#f8d7da').setFontColor('#c00000').setRanges([num.getRange(2, C.BAZADA, maxR - 1, 1)]).build(),
+    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=$H2')
       .setBackground('#fff3cd').setRanges([all]).build()
   ]);
   if (!num.getFilter()) num.getRange(1, 1, num.getLastRow(), NUM_HEADERS.length).createFilter();
@@ -182,29 +183,51 @@ function ogohlantirishVaragi_(ss) {
   sh.getRange('A1').setValue('🔔 Xodimlar bazasida topilmagan, lekin raqami hali faol xodimlar')
     .setFontSize(14).setFontWeight('bold');
   sh.getRange('A2').setValue('Soni:').setFontWeight('bold');
-  sh.getRange('B2').setFormula('=COUNTA(A5:A)').setFontWeight('bold').setFontColor('#c00000');
+  sh.getRange('B2').setFontWeight('bold').setFontColor('#c00000');
   sh.getRange('C2').setValue('Raqamlar varag\'ida "O\'chirilgan sana" yoki "Bo\'shagan sana" yozilsa — bu yerdan o\'zi o\'chadi.')
     .setFontColor('#555555');
   sh.getRange('A4:F4').setValues([['Raqam', 'FIO', 'Tarif', "Oylik to'lov", 'Bazadagi holat', 'Izoh']])
     .setFontWeight('bold').setBackground('#c00000').setFontColor('#ffffff');
-  var r = "'" + SH.NUM + "'!";
-  sh.getRange('A5').setFormula('=IFERROR(FILTER({' + r + 'A2:A,' + r + 'B2:B,' + r + 'C2:C,' + r + 'D2:D,' + r + 'J2:J,' + r + 'L2:L},' +
-    r + 'J2:J<>"",' + r + 'J2:J<>"' + BAZADA_BOR + '",' + r + 'J2:J<>"—",' + r + 'F2:F="",' + r + 'G2:G="",' + r + 'I2:I<>TRUE),"")');
-  sh.getRange('D5:D').setNumberFormat(PUL_FORMAT);
   sh.setColumnWidth(1, 120); sh.setColumnWidth(2, 320); sh.setColumnWidth(3, 150); sh.setColumnWidth(5, 200); sh.setColumnWidth(6, 320);
   sh.setFrozenRows(4);
   sh.setTabColor('#c00000');
+  ogohlantirishniYangilash_(ss);
   return sh;
+}
+
+/** 🔔 varag'idagi ro'yxatni Raqamlar varag'idan qayta yozadi (formulasiz — har qanday til/locale'da ishlaydi) */
+function ogohlantirishniYangilash_(ss) {
+  var sh = ss.getSheetByName(SH.BELL), num = ss.getSheetByName(SH.NUM);
+  if (!sh || !num) return 0;
+  var n = num.getLastRow() - 1;
+  var v = n > 0 ? num.getRange(2, 1, n, NUM_HEADERS.length).getValues() : [];
+  var out = v.filter(function (r) {
+    return r[C.RAQAM - 1] && ogohlantirishmi(r[C.BAZADA - 1]) && !r[C.OCHIR - 1] && !r[C.BOSH - 1] && r[C.ISTISNO - 1] !== true;
+  }).map(function (r) {
+    return [String(r[C.RAQAM - 1]), r[C.FIO - 1], r[C.TARIF - 1], r[C.SUMMA - 1], r[C.BAZADA - 1], r[C.IZOH - 1]];
+  });
+  var last = sh.getLastRow();
+  if (last >= 5) sh.getRange(5, 1, last - 4, 6).clearContent();
+  if (out.length) {
+    sh.getRange(5, 1, out.length, 1).setNumberFormat('@');
+    sh.getRange(5, 1, out.length, 6).setValues(out);
+    sh.getRange(5, 4, out.length, 1).setNumberFormat(PUL_FORMAT);
+  }
+  sh.getRange('B2').setValue(out.length);
+  return out.length;
 }
 
 // ====================== onEdit: tarif tarixi va avto summa ======================
 function onEdit(e) {
   try {
     var sh = e.range.getSheet();
-    if (sh.getName() !== SH.NUM || e.range.getRow() < 2) return;
-    if (e.range.getNumRows() !== 1 || e.range.getNumColumns() !== 1) return;
-    var row = e.range.getRow(), col = e.range.getColumn();
+    if (sh.getName() !== SH.NUM || e.range.getLastRow() < 2) return;
     var ss = sh.getParent();
+    var c1 = e.range.getColumn(), c2 = e.range.getLastColumn();
+    // O'chirilgan / Bo'shagan sana, istisno, FIO yoki holat o'zgarsa — 🔔 ro'yxati darhol yangilanadi
+    [C.FIO, C.OCHIR, C.BOSH, C.ISTISNO, C.BAZADA].some(function (c) { return c >= c1 && c <= c2; }) && ogohlantirishniYangilash_(ss);
+    if (e.range.getNumRows() !== 1 || e.range.getNumColumns() !== 1 || e.range.getRow() < 2) return;
+    var row = e.range.getRow(), col = e.range.getColumn();
 
     if (col === C.TARIF) {
       var summaCell = sh.getRange(row, C.SUMMA);
@@ -454,8 +477,7 @@ function bazaniTekshirish() {
   });
   num.getRange(2, C.BAZADA, n, 1).setValues(holat);
   num.getRange(2, C.JSHSHIR, n, 1).setNumberFormat('@').setValues(jsh);
-  SpreadsheetApp.flush();
-  var bell = Number(ss.getSheetByName(SH.BELL).getRange('B2').getValue()) || 0;
+  var bell = ogohlantirishniYangilash_(ss);
   if (interaktiv) {
     SpreadsheetApp.getUi().alert('Tekshiruv tugadi. Bazada ' + baza.soni + ' ta ishlayotgan xodim topildi.\n' +
       '🔔 Bo\'shagan / bazada yo\'q, lekin raqami faol: ' + bell + ' ta' +
