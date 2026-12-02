@@ -29,14 +29,15 @@ var STANDART_BAZALAR = [
   ['Professor-o\'qituvchilar (PPS)', '']
 ];
 
-var VARAQ_TARTIBI = [SH.BELL, SH.NUM, SH.HIST, SH.TARIFF, SH.INV, SH.BASE];
+// Funksiya — chunki Apps Script fayllarni ro'yxat tartibida yuklaydi va SH (Kod.gs) hali aniqlanmagan bo'lishi mumkin
+function varaqTartibi_() { return [SH.BELL, SH.NUM, SH.HIST, SH.TARIFF, SH.INV, SH.BASE]; }
 
 function ornatish() {
   var ui = SpreadsheetApp.getUi();
   var ss = SpreadsheetApp.getActive();
   var javob = ui.alert('🧩 O\'rnatish',
     'Bu jadvalga Ucell ushlanma tizimi o\'rnatiladi:\n' +
-    '• varaqlar: ' + VARAQ_TARTIBI.join(', ') + '\n' +
+    '• varaqlar: ' + varaqTartibi_().join(', ') + '\n' +
     '• standart tariflar, formatlar, kunlik avtomatik tekshiruv\n\n' +
     'Mavjud ma\'lumotlar o\'chirilmaydi. Davom etamizmi?', ui.ButtonSet.YES_NO);
   if (javob !== ui.Button.YES) return;
@@ -69,12 +70,12 @@ function ornatish() {
 
   // 4. Bo'sh standart varaqni ("Лист1", "Sheet1", "Varaq1") olib tashlash
   ss.getSheets().forEach(function (sh) {
-    if (VARAQ_TARTIBI.indexOf(sh.getName()) < 0 && /^(Лист|Sheet|Varaq|Лист )\s?\d+$/i.test(sh.getName()) &&
+    if (varaqTartibi_().indexOf(sh.getName()) < 0 && /^(Лист|Sheet|Varaq|Лист )\s?\d+$/i.test(sh.getName()) &&
       sh.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(sh);
   });
 
   // 5. Varaqlar tartibi
-  VARAQ_TARTIBI.forEach(function (nom, idx) {
+  varaqTartibi_().forEach(function (nom, idx) {
     var sh = ss.getSheetByName(nom);
     if (sh) { ss.setActiveSheet(sh); ss.moveActiveSheet(idx + 1); }
   });
