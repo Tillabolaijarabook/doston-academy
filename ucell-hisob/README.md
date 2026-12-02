@@ -16,7 +16,8 @@ Ikkala fayl ham **bitta Apps Script loyihasiga** qo'yiladi.
 1. Jadvalda **Kengaytmalar → Apps Script** ni oching.
 2. `Code.gs` (yoki eski `Kod.gs`) ichidagi hamma narsani o'chiring va yangi `Kod.gs` matnini qo'ying.
 3. Chapdagi **＋ → Skript** tugmasi bilan yangi fayl oching, nomini `Ornatish` qo'ying va `Ornatish.gs` matnini joylashtiring. Saqlang.
-4. Jadvalni yangilang (F5). **📱 Ucell hisob → ⚙️ Formatlarni qayta sozlash** ni bosing.
+4. Jadvalni yangilang (F5). **📱 Ucell hisob → ⚙️ Formatlarni qayta sozlash** ni bosing. Bu yangi varaqlarni va internet to'plamlarini qo'shadi.
+5. Google ruxsatni **qayta** so'raydi, chunki Excel'ni o'girish uchun Drive'ga yozish ruxsati qo'shildi. **Allow** ni bosing.
 
 ## Boshqa odamga yangidan o'rnatish
 
@@ -26,11 +27,13 @@ Ikkala fayl ham **bitta Apps Script loyihasiga** qo'yiladi.
 4. Jadvalni yangilang (F5). **📱 Ucell hisob → 🧩 O'rnatish (yangi jadval)** ni bosing va Google ruxsatini bering.
 5. O'rnatish quyidagilarni o'zi bajaradi:
    - barcha varaqlarni yaratadi;
-   - standart Ucell tariflarini yozadi;
+   - standart Ucell tariflari va internet to'plamlarini yozadi;
    - xodimlar bazalarining (Kadrlar, PPS) havolasini so'raydi;
    - formatlarni va kunlik tekshiruvni sozlaydi;
-   - mavjud raqamlar ro'yxatini import qilishni taklif qiladi.
-6. Import qilinadigan faylda kamida **Nomer** (yoki *Raqam*) ustuni bo'lishi kerak. *Tarif* va *FIO* ustunlari bo'lsa, ular ham olinadi. Oylik to'lov Tariflar varag'idan qo'yiladi.
+   - raqamlar va ularning egalarini (xodimlarni) ko'chirishni taklif qiladi.
+6. Ko'chirish ikki xil bo'ladi:
+   - Manba **boshqa Ucell ushlanma jadvali** bo'lsa, hammasi to'liq ko'chiriladi: raqamlar, egalari, sanalar, ✓ belgilar, JSHSHIR, tarif tarixi, xizmatlar, ushlanmasin davrlari, arxiv, fakturalar va baza havolalari.
+   - Manba **oddiy ro'yxat** bo'lsa, *Nomer/Raqam*, *Tarif*, *FIO* ustunlari olinadi. Oylik to'lov Tariflar varag'idan qo'yiladi.
 7. Xodimlar bazalari va faktura papkasi o'sha akkauntga **ulashilgan** bo'lishi kerak. Ko'ruvchi huquqi yetarli.
 
 Kodda shaxsiy ma'lumot yo'q: raqam, ism, havola yoki email yozilmagan. Hammasi o'rnatilgandan keyin jadvalning o'ziga kiritiladi.
@@ -39,31 +42,50 @@ Kodda shaxsiy ma'lumot yo'q: raqam, ism, havola yoki email yozilmagan. Hammasi o
 
 | Varaq | Nima uchun |
 |---|---|
-| 🔔 Ogohlantirishlar | Xodimlar bazasida topilmagan, lekin raqami hali faol xodimlar. G ustuniga *Bo'shagan sana* yoki F ustuniga *O'chirilgan sana* yozilsa, xodim bu ro'yxatdan o'zi chiqib ketadi |
-| Raqamlar | Asosiy baza: raqam, egasi, tarif, oylik to'lov, faollashtirilgan / o'chirilgan / bo'shagan sana, *Ushlanmasin* belgisi, oxirgi qo'shimcha summa |
+| 🔔 Ogohlantirishlar | Raqami hali faol, lekin bo'shagan, bazada yo'q yoki **egasi aniqlanmagan** raqamlar |
+| Raqamlar | Asosiy baza: raqam, egasi, tarif, oylik to'lov, sanalar, *Ushlanmasin* ✓, JSHSHIR |
 | Tarif tarixi | Tarif summasi o'zgargan sanalar. Kun bo'yicha hisob shu varaqdan olinadi |
-| Tariflar | Tarif nomi va narxi. Yangi raqamga tarif tanlansa, summa avtomatik qo'yiladi |
-| Fakturalar | Ucell fakturasining havolasi |
-| Xodimlar bazasi | Ishchilar va o'qituvchilar ro'yxatlarining havolalari |
-| Ushlanma YYYY-MM | **Natija**: xodimlar bo'yicha qancha ushlanadi |
-| Tafsilot YYYY-MM | Raqamlar bo'yicha tafsilot va oxirida ⚠️ tekshiruv ro'yxati |
+| Qo'shimcha xizmatlar | Internet to'plami va boshqa xizmatlar: raqam, summa, qaysi oydan, necha oyga |
+| Ushlanmasin davrlari | ✓ qo'yilgan kun va olingan kun. Shu davrda pul hisoblanmaydi |
+| Tariflar | **A:B** ustunlarida tariflar va narxlar, **D:E** ustunlarida internet to'plamlari va narxlar |
+| Fakturalar | Yuklangan Ucell fakturalari |
+| Xodimlar bazasi | Kadrlar va PPS bazalarining havolalari |
+| Ushlanma arxivi | Har oy qancha ushlangani. Keyingi oy tuzatishi va qarz shu varaqdan hisoblanadi |
+| Ushlanma YYYY-MM | **Natija**: har bir xodimdan qancha ushlanishi |
+| Tafsilot YYYY-MM | Raqamlar bo'yicha tafsilot va ⚠️ tekshiruv ro'yxati |
 
-## Har oy nima qilinadi
+## Menyu (📱 Ucell hisob)
 
-1. Ucell fakturasini (.xlsx) Google Drive'ga yuklang. Havolasini **Fakturalar** varag'ining A ustuniga qo'ying. Excel fayl bo'lsa, skript uni o'zi Google Sheets'ga o'giradi.
-2. **📱 Ucell hisob → 💰 Oylik ushlanmani hisoblash** ni bosing va oyni yozing, masalan `2026-12`.
-3. **Ushlanma 2026-12** varag'idagi summa buxgalteriyaga beriladi.
+| Tugma | Vazifasi |
+|---|---|
+| 💰 Oylik ushlanmani hisoblash | Oyni so'raydi va Ushlanma hamda Tafsilot varaqlarini yaratadi |
+| 📤 Faktura yuklash (Excel) | Kompyuterdan .xlsx tanlanadi. Fayl Drive'ga yuklanadi, Google Sheets'ga o'giriladi va Fakturalar varag'iga qo'shiladi. Fakturada bor, Raqamlarda yo'q raqamlar avtomatik qo'shiladi |
+| ✏️ Tarif va xizmat | **Tarifni almashtirish**: yangi tarif va qaysi sanadan. **Xizmat qo'shish**: internet to'plami, summa, qaysi sanadan va necha oyga |
+| ➕ Yangi raqam qo'shish | Raqam, egasi, tarif va faollashtirilgan sana |
+| 🔄 Barcha ma'lumotlarni yangilash | Bo'sh oylik to'lovlarni Tariflar varag'idan to'ldiradi, egasiz raqamlarni belgilaydi, 🔔 ro'yxatini yangilaydi |
+| 👥 Xodimlar bazasini tekshirish | Kadrlar va PPS bazalari bilan solishtiradi |
+| 📥 Raqamlarni import qilish | Raqamlar va egalarini boshqa fayldan ko'chiradi |
+
+Raqamlar varag'ida tarif yozilsa yoki bir nechta qatorga **nusxalab qo'yilsa**, oylik to'lov o'zi chiqadi. Mavjud raqamning tarifi almashtirilsa, summa yangilanadi va o'zgarish Tarif tarixi varag'iga yoziladi, sanasi bugungi kun bo'ladi.
 
 ## Hisob qoidasi
 
-**Dekabr ushlanmasi = dekabrning bazaviy to'lovi + noyabr fakturasidagi qo'shimchalar**
+**Dekabr ushlanmasi** quyidagilar yig'indisi:
 
-- Qo'shimcha summa: noyabr fakturasidagi `ИТОГО начисления` dan noyabrning bazaviy to'lovi ayiriladi. Natija manfiy chiqsa, 0 olinadi.
-- Chegirma (`Скидки`) hisobga olinmaydi, faqat to'liq summa olinadi.
-- **Yangi raqam** (toza raqam ham): ulangan oyida kun bo'yicha hisoblanadi. Masalan, 24-avgustda ulansa: 8/31 kun.
-- **Tarif o'zgarsa**: eski summa o'zgargan kungacha, yangi summa o'zgargan kundan boshlab kun bo'yicha hisoblanadi va ikkalasi qo'shiladi. Buning uchun **✏️ Tarifni o'zgartirish** menyusidan foydalaning. Raqamlar varag'ida summani qo'lda o'zgartirsangiz ham tarix yoziladi, lekin sana "bugun" bo'lib qoladi. Kerak bo'lsa, Tarif tarixi varag'ida sanani tuzating.
-- **O'chirilgan oyida** to'liq oy olinadi. Keyingi oydan bazaviy to'lov olinmaydi, faqat oxirgi faktura qo'shimchasi olinadi.
-- **Ushlanmasin** ✓ belgilangan raqamdan ushlanmaydi. Summa izohda ko'rinadi.
+1. Dekabr oyining to'lovi: tarif va ro'yxatdagi qo'shimcha xizmatlar.
+2. Noyabr fakturasidagi ortiqcha summa: `ИТОГО` dan noyabr to'lovi ayiriladi.
+3. Noyabr tuzatishi: noyabr qayta hisoblanadi va o'shanda ushlangan summa ayiriladi.
+4. O'tgan oydan qolgan xodim qarzi, agar bo'lsa.
+
+- **Chegirma** (`Скидки`) hisobga olinmaydi. Faqat to'liq summa olinadi.
+- **Yangi raqam** ulangan oyida kun bo'yicha hisoblanadi. Toza raqam ham shunday.
+- **Tarif o'zgarsa**, o'zgargan kungacha eski narx, o'sha kundan boshlab yangi narx kun bo'yicha olinadi.
+- **Qo'shimcha xizmat** ko'rsatilgan oylarning har birida to'liq summa bilan olinadi. Muddat tugagach, o'zi to'xtaydi. Faktura hisobida bu summa ikki marta olinmaydi.
+- **O'chirilgan oyida** to'liq oy olinadi.
+- **Ushlanmasin** ✓ qo'yilgan kundan ✓ olingan kungacha hech narsa hisoblanmaydi: tarif ham, xizmat ham, faktura qo'shimchasi ham. Davr oy o'rtasida boshlansa yoki tugasa, kun bo'yicha hisoblanadi.
+- **Tarif arzonlashsa**, keyingi oyda o'tgan oy qayta hisoblanadi va ortiqcha ushlangan summa ayiriladi. Ayirma ushlanmadan katta bo'lsa, qolgani **xodimga qarz** bo'lib keyingi oyga o'tadi.
+- **Fakturada** `Услуги` summasi tarif va ro'yxatdagi xizmatlardan katta bo'lsa, **📶 xabar** chiqadi. Summa to'plam narxiga aniq mos kelsa, ehtimoliy internet to'plami ham ko'rsatiladi.
+- **Egasi aniqlanmagan** raqamdan hech kimdan ushlanmaydi. Summasi tekshiruv ro'yxatida ko'rinadi.
 
 ## Bo'shagan xodim (🔔)
 
