@@ -22,7 +22,20 @@ var STANDART_BAZALAR = [
 // Funksiya — chunki Apps Script fayllarni ro'yxat tartibida yuklaydi va SH (Kod.gs) hali aniqlanmagan bo'lishi mumkin
 function varaqTartibi_() { return [SH.BELL, SH.NUM, SH.HIST, SH.SERV, SH.USHL, SH.TARIFF, SH.INV, SH.BASE, SH.ARXIV]; }
 
+var KERAKLI_KOD_VERSIYA = 4;
+
+/** Kod.gs mavjud va O'rnatish.gs bilan bir xil versiyadami — aks holda tushunarli xabar */
+function kodTekshir_() {
+  if (typeof KOD_VERSIYA === 'undefined' || KOD_VERSIYA < KERAKLI_KOD_VERSIYA || typeof STANDART_TARIFLAR === 'undefined') {
+    var xabar = '"Kod.gs" fayli eski yoki yo\'q.\n\nApps Script\'da Kod.gs ichini YANGI Kod.gs bilan to\'liq almashtiring, ' +
+      'saqlang (💾) va qayta urinib ko\'ring. Kod.gs va O\'rnatish.gs doim birga yangilanishi kerak.';
+    try { SpreadsheetApp.getUi().alert('⚠️ Kod.gs yangilanmagan', xabar, SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) {}
+    throw new Error(xabar);
+  }
+}
+
 function ornatish() {
+  kodTekshir_();
   var ui = SpreadsheetApp.getUi();
   var ss = SpreadsheetApp.getActive();
   var javob = ui.alert('🧩 O\'rnatish',
@@ -79,6 +92,7 @@ function ornatish() {
  * Manba boshqa "Ucell ushlanma" jadvali bo'lsa — qo'shimcha varaqlar ham to'liq ko'chiriladi.
  */
 function raqamlarniImport() {
+  kodTekshir_();
   var ui = SpreadsheetApp.getUi();
   var ss = SpreadsheetApp.getActive();
   var p = ui.prompt('📥 Raqamlar va xodimlarni ko\'chirish',

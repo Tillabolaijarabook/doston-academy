@@ -21,6 +21,9 @@
  */
 
 // ====================== SOZLAMALAR ======================
+// Kod versiyasi: O'rnatish.gs shu bilan mosligini tekshiradi. Ikkala fayl doim birga yangilanadi.
+var KOD_VERSIYA = 4;
+
 var SH = {
   BELL: '🔔 Ogohlantirishlar',
   NUM: 'Raqamlar',
