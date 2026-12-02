@@ -2,13 +2,38 @@
 
 Jadval: https://docs.google.com/spreadsheets/d/1UcFr86_8bVNL3OM1SuFZWPZTxgwjFRaug3nf-zd6dwo/edit
 
-## O'rnatish (bir marta)
+## Kod fayllari
 
-1. Jadvalni oching: **Kengaytmalar → Apps Script**.
-2. `Code.gs` ichidagi hamma narsani o'chiring va `Kod.gs` faylining butun matnini qo'ying. 💾 tugmasi bilan saqlang.
-3. Chapdagi ⚙️ **Loyiha sozlamalari** bo'limida **Vaqt zonasi**ni `(GMT+05:00) Tashkent` qiling.
-4. Jadvalga qayting va sahifani yangilang (F5). Yuqorida **📱 Ucell hisob** va **🔔** menyulari chiqadi.
-5. **📱 Ucell hisob → ⚙️ Sozlash** ni bosing. Google ruxsat so'raydi: *Advanced → Go to (unsafe) → Allow*. Bu xavfsiz, chunki skriptni o'zingiz qo'ydingiz.
+| Fayl | Vazifasi |
+|---|---|
+| `Kod.gs` | Asosiy hisob: ushlanma, fakturalar, xodimlar bazasi, 🔔 ogohlantirish, menyu |
+| `Ornatish.gs` | Yangi jadvalga noldan o'rnatish va raqamlar ro'yxatini import qilish |
+
+Ikkala fayl ham **bitta Apps Script loyihasiga** qo'yiladi.
+
+## Mavjud jadvalga kodni yangilash
+
+1. Jadvalda **Kengaytmalar → Apps Script** ni oching.
+2. `Code.gs` (yoki eski `Kod.gs`) ichidagi hamma narsani o'chiring va yangi `Kod.gs` matnini qo'ying.
+3. Chapdagi **＋ → Skript** tugmasi bilan yangi fayl oching, nomini `Ornatish` qo'ying va `Ornatish.gs` matnini joylashtiring. Saqlang.
+4. Jadvalni yangilang (F5). **📱 Ucell hisob → ⚙️ Formatlarni qayta sozlash** ni bosing.
+
+## Boshqa odamga yangidan o'rnatish
+
+1. U odamning Google akkauntida **yangi bo'sh Google Sheet** yarating.
+2. **Kengaytmalar → Apps Script** ni oching va `Kod.gs` hamda `Ornatish.gs` ni yuqoridagidek qo'ying.
+3. ⚙️ **Loyiha sozlamalari → Vaqt zonasi**ni `(GMT+05:00) Tashkent` qiling.
+4. Jadvalni yangilang (F5). **📱 Ucell hisob → 🧩 O'rnatish (yangi jadval)** ni bosing va Google ruxsatini bering.
+5. O'rnatish quyidagilarni o'zi bajaradi:
+   - barcha varaqlarni yaratadi;
+   - standart Ucell tariflarini yozadi;
+   - xodimlar bazalarining (Kadrlar, PPS) havolasini so'raydi;
+   - formatlarni va kunlik tekshiruvni sozlaydi;
+   - mavjud raqamlar ro'yxatini import qilishni taklif qiladi.
+6. Import qilinadigan faylda kamida **Nomer** (yoki *Raqam*) ustuni bo'lishi kerak. *Tarif* va *FIO* ustunlari bo'lsa, ular ham olinadi. Oylik to'lov Tariflar varag'idan qo'yiladi.
+7. Xodimlar bazalari va faktura papkasi o'sha akkauntga **ulashilgan** bo'lishi kerak. Ko'ruvchi huquqi yetarli.
+
+Kodda shaxsiy ma'lumot yo'q: raqam, ism, havola yoki email yozilmagan. Hammasi o'rnatilgandan keyin jadvalning o'ziga kiritiladi.
 
 ## Varaqlar
 

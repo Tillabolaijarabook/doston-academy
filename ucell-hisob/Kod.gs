@@ -78,7 +78,10 @@ function onOpen() {
     .addItem('➕ Yangi raqam qo\'shish', 'yangiRaqamOynasi')
     .addSeparator()
     .addItem('👥 Xodimlar bazasini tekshirish', 'bazaniTekshirish')
-    .addItem('⚙️ Sozlash (birinchi marta)', 'sozlash')
+    .addItem('📥 Raqamlarni import qilish (boshqa fayldan)', 'raqamlarniImport')
+    .addSeparator()
+    .addItem('🧩 O\'rnatish (yangi jadval)', 'ornatish')
+    .addItem('⚙️ Formatlarni qayta sozlash', 'sozlash')
     .addToUi();
 
   ui.createMenu(n > 0 ? ('🔔 Bo\'shaganlar: ' + n) : '🔔')
@@ -111,7 +114,8 @@ function sozlash() {
   num.getRange(2, C.FAOL, maxR - 1, 3).setNumberFormat(SANA_FORMAT)
     .setDataValidation(SpreadsheetApp.newDataValidation().requireDate().setAllowInvalid(false)
       .setHelpText('Sana kiriting: kk.oo.yyyy').build());
-  num.getRange(2, C.USHLANMASIN, maxR - 1, 2).insertCheckboxes();
+  // Belgilash kataklari faqat validatsiya sifatida (bo'sh qatorlarga FALSE yozilmaydi — oxirgi qator buzilmaydi)
+  num.getRange(2, C.USHLANMASIN, maxR - 1, 2).setDataValidation(SpreadsheetApp.newDataValidation().requireCheckbox().build());
   num.getRange(2, C.TARIF, maxR - 1, 1).setDataValidation(
     SpreadsheetApp.newDataValidation().requireValueInRange(ss.getRange("'" + SH.TARIFF + "'!A2:A"), true)
       .setAllowInvalid(true).build());
@@ -166,6 +170,15 @@ function sozlash() {
     '2) "' + SH.INV + '" varag\'iga Ucell fakturasi havolasini qo\'ying.\n' +
     '3) Menyu: 📱 Ucell hisob → 💰 Oylik ushlanmani hisoblash.\n\n' +
     'Xodimlar bazasi har kuni soat 07:00 da avtomatik tekshiriladi.');
+}
+
+/** Raqamlar varag'idagi raqam yozilgan oxirgi qator (bo'sh belgilash kataklari hisobga olinmaydi) */
+function oxirgiRaqamQatori_(num) {
+  var lr = num.getLastRow();
+  if (lr < 2) return 1;
+  var v = num.getRange(2, C.RAQAM, lr - 1, 1).getDisplayValues();
+  for (var i = v.length - 1; i >= 0; i--) if (String(v[i][0]).trim()) return i + 2;
+  return 1;
 }
 
 function varaqOlish_(ss, nom, headers) {
@@ -345,7 +358,7 @@ function formaniSaqlash(o) {
     row[C.RAQAM - 1] = raqam; row[C.FIO - 1] = o.fio; row[C.TARIF - 1] = o.tarif;
     row[C.SUMMA - 1] = Number(o.summa); row[C.FAOL - 1] = sana; row[C.USHLANMASIN - 1] = false;
     row[C.ISTISNO - 1] = false; row[C.IZOH - 1] = o.izoh || '';
-    var r = num.getLastRow() + 1;
+    var r = oxirgiRaqamQatori_(num) + 1;
     num.getRange(r, 1, 1, row.length).setValues([row]);
     num.getRange(r, C.USHLANMASIN, 1, 2).insertCheckboxes();
     return '✅ Qo\'shildi (qator ' + r + ')';
@@ -427,7 +440,7 @@ function yangiRaqamlarniQoshish_(ss, faktura) {
   if (n > 0) num.getRange(2, C.RAQAM, n, 1).getValues().forEach(function (r) { var k = raqamNorm(r[0]); if (k) bor[k] = true; });
   var qatorlar = yangiRaqamQatorlari(faktura, bor, function (t) { return tarifNarxi_(ss, t); });
   if (!qatorlar.length) return 0;
-  var start = num.getLastRow() + 1;
+  var start = oxirgiRaqamQatori_(num) + 1;
   num.getRange(start, C.RAQAM, qatorlar.length, 1).setNumberFormat('@');
   num.getRange(start, 1, qatorlar.length, NUM_HEADERS.length).setValues(qatorlar);
   num.getRange(start, C.USHLANMASIN, qatorlar.length, 2).insertCheckboxes();
@@ -504,6 +517,7 @@ function bazaniTekshirish() {
   var v = num.getRange(2, 1, n, NUM_HEADERS.length).getValues();
   var holat = [], jsh = [];
   v.forEach(function (r) {
+    if (!raqamNorm(r[C.RAQAM - 1])) { holat.push(['']); jsh.push([r[C.JSHSHIR - 1] || '']); return; }
     var res = xodimHolati(r[C.FIO - 1], r[C.JSHSHIR - 1], baza);
     holat.push([r[C.ISTISNO - 1] === true ? '—' : res.holat]);
     jsh.push([r[C.JSHSHIR - 1] ? r[C.JSHSHIR - 1] : (res.jsh || '')]);
