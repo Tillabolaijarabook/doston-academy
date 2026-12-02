@@ -43,20 +43,19 @@ var C = {
   ISTISNO: 9,     // I  ✓ bo'lsa xodimlar bazasida tekshirilmaydi
   BAZADA: 10,     // J  skript yozadi: "Bor" / "Bazada yo'q"
   QOSHIMCHA: 11,  // K  skript yozadi: oxirgi faktura bo'yicha qo'shimcha
-  IZOH: 12        // L
+  IZOH: 12,       // L
+  JSHSHIR: 13     // M  skript yozadi (bazadan topilganda)
 };
 var NUM_HEADERS = ['Raqam', 'FIO (egasi)', 'Tarif', "Oylik to'lov", 'Faollashtirilgan sana',
   "O'chirilgan sana", "Bo'shagan sana", 'Ushlanmasin', 'Bazada tekshirilmasin',
-  'Xodimlar bazasida', "Oxirgi qo'shimcha", 'Izoh'];
+  'Xodimlar bazasida', "Oxirgi qo'shimcha", 'Izoh', 'JSHSHIR'];
 var HIST_HEADERS = ['Raqam', "O'zgargan sana", 'Eski tarif', "Eski summa", 'Yangi tarif', 'Yangi summa', 'Kiritilgan', 'Izoh'];
 var INV_HEADERS = ['Faktura havolasi', 'Hisob davri', 'Raqamlar soni', 'Jami ИТОГО', 'Holat'];
-var BASE_HEADERS = ['Ro\'yxat havolasi (ishchilar / o\'qituvchilar)', 'Varaq nomi (bo\'sh = hammasi)', 'Holat'];
+var BASE_HEADERS = ['Baza nomi', 'Havola (Google Sheets)', 'Holat'];
 
 var BAZADA_YOQ = "Bazada yo'q";
 var BAZADA_BOR = 'Bor';
 var OYLAR = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr'];
-// Xodimlar bazasidagi qatorda shu so'zlar bo'lsa — o'sha xodim bo'shagan deb olinadi
-var BOSHAGAN_SOZLAR = ['BOSHAGAN', 'BOSHADI', 'UVOL', 'ISHDAN KETGAN', 'УВОЛЕН', 'BO\'SHAGAN'];
 var TZ = 'Asia/Tashkent';
 var PUL_FORMAT = '#,##0.00';
 var SANA_FORMAT = 'dd.mm.yyyy';
@@ -122,7 +121,7 @@ function sozlash() {
     SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=$F2<>""')
       .setBackground('#e0e0e0').setFontColor('#777777').setRanges([all]).build(),
     SpreadsheetApp.newConditionalFormatRule()
-      .whenFormulaSatisfied('=AND($J2="' + BAZADA_YOQ + '",$F2="",$G2="",$I2<>TRUE)')
+      .whenFormulaSatisfied('=AND($J2<>"",$J2<>"' + BAZADA_BOR + '",$J2<>"—",$F2="",$G2="",$I2<>TRUE)')
       .setBackground('#f8d7da').setRanges([all]).build(),
     SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=$H2=TRUE')
       .setBackground('#fff3cd').setRanges([all]).build()
@@ -148,7 +147,8 @@ function sozlash() {
 
   // Xodimlar bazasi
   var base = varaqOlish_(ss, SH.BASE, BASE_HEADERS);
-  base.setColumnWidth(1, 420); base.setColumnWidth(2, 200); base.setColumnWidth(3, 380);
+  base.setColumnWidth(1, 260); base.setColumnWidth(2, 420); base.setColumnWidth(3, 420);
+  num.getRange(2, C.JSHSHIR, maxR - 1, 1).setNumberFormat('@');
 
   // Ogohlantirishlar
   ogohlantirishVaragi_(ss);
@@ -160,7 +160,7 @@ function sozlash() {
   ScriptApp.newTrigger('bazaniTekshirish').timeBased().everyDays(1).atHour(7).create();
 
   SpreadsheetApp.getUi().alert('Sozlash tugadi ✅\n\n' +
-    '1) "' + SH.BASE + '" varag\'iga ishchilar va o\'qituvchilar ro\'yxati havolasini qo\'ying.\n' +
+    '1) "' + SH.BASE + '" varag\'idagi bazalar shu akkauntga ochiq bo\'lishi kerak (kamida Ko\'ruvchi).\n' +
     '2) "' + SH.INV + '" varag\'iga Ucell fakturasi havolasini qo\'ying.\n' +
     '3) Menyu: 📱 Ucell hisob → 💰 Oylik ushlanmani hisoblash.\n\n' +
     'Xodimlar bazasi har kuni soat 07:00 da avtomatik tekshiriladi.');
@@ -185,13 +185,13 @@ function ogohlantirishVaragi_(ss) {
   sh.getRange('B2').setFormula('=COUNTA(A5:A)').setFontWeight('bold').setFontColor('#c00000');
   sh.getRange('C2').setValue('Raqamlar varag\'ida "O\'chirilgan sana" yoki "Bo\'shagan sana" yozilsa — bu yerdan o\'zi o\'chadi.')
     .setFontColor('#555555');
-  sh.getRange('A4:E4').setValues([['Raqam', 'FIO', 'Tarif', "Oylik to'lov", 'Izoh']])
+  sh.getRange('A4:F4').setValues([['Raqam', 'FIO', 'Tarif', "Oylik to'lov", 'Bazadagi holat', 'Izoh']])
     .setFontWeight('bold').setBackground('#c00000').setFontColor('#ffffff');
   var r = "'" + SH.NUM + "'!";
-  sh.getRange('A5').setFormula('=IFERROR(FILTER({' + r + 'A2:A,' + r + 'B2:B,' + r + 'C2:C,' + r + 'D2:D,' + r + 'L2:L},' +
-    r + 'J2:J="' + BAZADA_YOQ + '",' + r + 'F2:F="",' + r + 'G2:G="",' + r + 'I2:I<>TRUE),"")');
+  sh.getRange('A5').setFormula('=IFERROR(FILTER({' + r + 'A2:A,' + r + 'B2:B,' + r + 'C2:C,' + r + 'D2:D,' + r + 'J2:J,' + r + 'L2:L},' +
+    r + 'J2:J<>"",' + r + 'J2:J<>"' + BAZADA_BOR + '",' + r + 'J2:J<>"—",' + r + 'F2:F="",' + r + 'G2:G="",' + r + 'I2:I<>TRUE),"")');
   sh.getRange('D5:D').setNumberFormat(PUL_FORMAT);
-  sh.setColumnWidth(1, 120); sh.setColumnWidth(2, 320); sh.setColumnWidth(3, 150); sh.setColumnWidth(5, 320);
+  sh.setColumnWidth(1, 120); sh.setColumnWidth(2, 320); sh.setColumnWidth(3, 150); sh.setColumnWidth(5, 200); sh.setColumnWidth(6, 320);
   sh.setFrozenRows(4);
   sh.setTabColor('#c00000');
   return sh;
@@ -388,6 +388,15 @@ function idAjrat_(url) {
 }
 
 // ====================== XODIMLAR BAZASI ======================
+/**
+ * "Xodimlar bazasi" varag'idagi har bir havola ochiladi va varaqlar sarlavhasiga qarab o'qiladi:
+ *   • Kadrlar (Asosiy baza, RJ, Innovatsiya, Muzey, Harbiy Markaz ...): "Ism Sharifi", "JSHIR", "Izox"
+ *       — ismi bor qator = ishlaydi; Izox'dagi "FIO dd.mm.yyyy dan bo'shadi" = bo'shagan sana
+ *   • Dekretchilar: "Dekretchi F.I.Sh." — ishlaydi (dekretda)
+ *   • PPS (Ishlashga YYYY-YYYY): "F.I.Sh", "JSHSHIR", "JAMI SHTAT" — shtat > 0 ishlaydi, 0 bo'lsa bo'shagan
+ *   • 🔗 Yagona xodimlar: "F.I.Sh.", "JSHSHIR" — ishlaydi
+ * Bir xodim biror joyda ishlayotgan bo'lsa — "Bor" (boshqa joydan bo'shagan bo'lsa ham).
+ */
 function bazaniTekshirish() {
   var ss = SpreadsheetApp.getActive();
   var base = ss.getSheetByName(SH.BASE);
@@ -396,31 +405,40 @@ function bazaniTekshirish() {
   try { SpreadsheetApp.getUi(); } catch (e) { interaktiv = false; }
 
   if (!base || base.getLastRow() < 2) {
-    if (interaktiv) SpreadsheetApp.getUi().alert('"' + SH.BASE + '" varag\'iga ishchilar va o\'qituvchilar ro\'yxati havolasini qo\'ying.');
+    if (interaktiv) SpreadsheetApp.getUi().alert('"' + SH.BASE + '" varag\'iga ishchilar va o\'qituvchilar bazasi havolasini qo\'ying.');
     return;
   }
   var links = base.getRange(2, 1, base.getLastRow() - 1, 2).getValues();
-  var toplam = { toliq: {}, ikki: {} };
+  var varaqlar = [];
   var xato = false;
   links.forEach(function (l, i) {
-    if (!l[0]) return;
+    if (!l[1]) return;
     try {
-      var tss = SpreadsheetApp.openById(idAjrat_(l[0]));
-      var sheets = l[1] ? String(l[1]).split(',').map(function (s) { return tss.getSheetByName(s.trim()); }) : tss.getSheets();
-      var oldin = Object.keys(toplam.toliq).length;
-      sheets.forEach(function (sh) {
-        if (!sh) throw new Error('Varaq topilmadi: ' + l[1]);
-        ismlarniYigish(sh.getDataRange().getDisplayValues(), toplam);
+      var id = idAjrat_(l[1]);
+      if (!id) throw new Error('Havola noto\'g\'ri');
+      var tss = SpreadsheetApp.openById(id);
+      var soni = 0, nomlar = [];
+      tss.getSheets().forEach(function (sh) {
+        if (VARAQ_ISTISNO.test(sh.getName())) return;
+        var lr = sh.getLastRow(), lc = sh.getLastColumn();
+        if (lr < 2 || lc < 2) return;
+        var head = sh.getRange(1, 1, Math.min(lr, 8), lc).getDisplayValues();
+        if (!varaqTuri(sh.getName(), head)) return;
+        varaqlar.push({ fayl: String(l[0] || tss.getName()), nom: sh.getName(), values: sh.getRange(1, 1, lr, lc).getDisplayValues() });
+        soni++; nomlar.push(sh.getName());
       });
-      base.getRange(i + 2, 3).setValue('✅ ' + (Object.keys(toplam.toliq).length - oldin) + ' ta ism o\'qildi — ' +
-        Utilities.formatDate(new Date(), TZ, 'dd.MM.yyyy HH:mm'));
+      if (!soni) throw new Error('Xodimlar varag\'i topilmadi (sarlavhalar tanilmadi)');
+      base.getRange(i + 2, 3).setValue('✅ O\'qildi: ' + nomlar.join(', ') + ' — ' + Utilities.formatDate(new Date(), TZ, 'dd.MM.yyyy HH:mm'));
     } catch (e) {
       xato = true;
-      base.getRange(i + 2, 3).setValue('❌ ' + e.message);
+      base.getRange(i + 2, 3).setValue('❌ ' + e.message + (/access|ruxsat|permission|not found/i.test(e.message)
+        ? ' — bu akkauntga bazani ko\'rish huquqi berilmagan bo\'lishi mumkin' : ''));
     }
   });
-  if (xato || Object.keys(toplam.toliq).length === 0) {
-    // Baza o'qilmasa — hammani "bo'shagan" deb belgilab yubormaslik uchun to'xtaymiz
+
+  var baza = bazaTahlil(varaqlar);
+  if (xato || baza.soni < 50) {
+    // Baza to'liq o'qilmasa — hammani "bo'shagan" deb belgilab yubormaslik uchun to'xtaymiz
     if (interaktiv) SpreadsheetApp.getUi().alert('Xodimlar bazasini o\'qishda xato. "' + SH.BASE + '" varag\'idagi Holat ustunini ko\'ring.');
     return;
   }
@@ -428,16 +446,19 @@ function bazaniTekshirish() {
   var n = num.getLastRow() - 1;
   if (n < 1) return;
   var v = num.getRange(2, 1, n, NUM_HEADERS.length).getValues();
-  var out = v.map(function (r) {
-    if (!r[C.FIO - 1]) return [''];
-    if (r[C.ISTISNO - 1] === true) return ['—'];
-    return [ismBazadaBormi(r[C.FIO - 1], toplam) ? BAZADA_BOR : BAZADA_YOQ];
+  var holat = [], jsh = [];
+  v.forEach(function (r) {
+    var res = xodimHolati(r[C.FIO - 1], r[C.JSHSHIR - 1], baza);
+    holat.push([r[C.ISTISNO - 1] === true ? '—' : res.holat]);
+    jsh.push([r[C.JSHSHIR - 1] ? r[C.JSHSHIR - 1] : (res.jsh || '')]);
   });
-  num.getRange(2, C.BAZADA, n, 1).setValues(out);
+  num.getRange(2, C.BAZADA, n, 1).setValues(holat);
+  num.getRange(2, C.JSHSHIR, n, 1).setNumberFormat('@').setValues(jsh);
   SpreadsheetApp.flush();
-  var soni = Number(ss.getSheetByName(SH.BELL).getRange('B2').getValue()) || 0;
+  var bell = Number(ss.getSheetByName(SH.BELL).getRange('B2').getValue()) || 0;
   if (interaktiv) {
-    SpreadsheetApp.getUi().alert('Tekshiruv tugadi.\n🔔 Bazada topilmagan, raqami faol xodimlar: ' + soni + ' ta' +
+    SpreadsheetApp.getUi().alert('Tekshiruv tugadi. Bazada ' + baza.soni + ' ta ishlayotgan xodim topildi.\n' +
+      '🔔 Bo\'shagan / bazada yo\'q, lekin raqami faol: ' + bell + ' ta' +
       '\n\nYuqoridagi 🔔 menyudagi son jadval qayta ochilganda yangilanadi.');
   }
 }
@@ -730,8 +751,8 @@ function hisobla(raqamlar, tarixRows, faktura, oy) {
       if (fi && ochir && ochir < new Date(Number(oldingi.slice(0, 4)), Number(oldingi.slice(5, 7)) - 1, 1))
         tekshiruv.push({ raqam: raqam, fio: fio, muammo: "O'chirilgan (" + sanaMatn(ochir) + "), lekin fakturada hali bor", summa: yaxlit(itogo) });
     }
-    if (row[C.BAZADA - 1] === BAZADA_YOQ && !boshagan && !sanaOl(row[C.OCHIR - 1]) && row[C.ISTISNO - 1] !== true)
-      tekshiruv.push({ raqam: raqam, fio: fio, muammo: '🔔 Xodimlar bazasida yo\'q (bo\'shagan bo\'lishi mumkin)', summa: jamiR });
+    if (ogohlantirishmi(row[C.BAZADA - 1]) && !boshagan && !sanaOl(row[C.OCHIR - 1]) && row[C.ISTISNO - 1] !== true)
+      tekshiruv.push({ raqam: raqam, fio: fio, muammo: '🔔 ' + row[C.BAZADA - 1] + ' (xodimlar bazasi bo\'yicha)', summa: jamiR });
   });
 
   Object.keys(fR).forEach(function (r) {
@@ -747,12 +768,16 @@ function hisobla(raqamlar, tarixRows, faktura, oy) {
   return { tafsilot: tafsilot, xodimlar: xodimlar, tekshiruv: tekshiruv, jami: jami, qoshimchaUstun: qoshimchaUstun };
 }
 
-// ---------- Ism solishtirish (lotin/kirill, apostroflar farqi) ----------
+// ---------- Xodimlar bazasini tahlil qilish ----------
 var KIRILL = { 'А': 'A', 'Б': 'B', 'В': 'V', 'Г': 'G', 'Ғ': 'G', 'Д': 'D', 'Е': 'E', 'Ё': 'YO', 'Ж': 'J', 'З': 'Z', 'И': 'I',
   'Й': 'Y', 'К': 'K', 'Қ': 'Q', 'Л': 'L', 'М': 'M', 'Н': 'N', 'О': 'O', 'Ў': 'O', 'П': 'P', 'Р': 'R', 'С': 'S', 'Т': 'T',
   'У': 'U', 'Ф': 'F', 'Х': 'X', 'Ҳ': 'H', 'Ц': 'TS', 'Ч': 'CH', 'Ш': 'SH', 'Щ': 'SH', 'Ъ': '', 'Ы': 'I', 'Ь': '', 'Э': 'E',
   'Ю': 'YU', 'Я': 'YA' };
 
+// Bu varaqlar o'qilmaydi (tarix, o'tgan yil, tekshiruv va h.k. — ularda bo'shaganlar ham bor)
+var VARAQ_ISTISNO = /tarix|o.?tgan yil|tashqi|qidiruv|sinxron|tekshir|svod|yillik|statistika|vakant|sozlama|bazaviy|xulosa|boshqaruv|form responses|bekor/i;
+
+/** Ism-sharifni solishtirish kaliti: lotin/kirill, apostroflar, Y/H/Q farqlari tekislanadi */
 function ismKalit(s) {
   var u = String(s || '').toUpperCase();
   var o = '';
@@ -764,44 +789,114 @@ function ismKalit(s) {
     .replace(/\s+/g, ' ').trim();
 }
 
-function ismniQosh_(s, toplam) {
-  var k = ismKalit(s);
-  var w = k.split(' ');
-  if (w.length < 2 || k.length < 5) return;
-  toplam.toliq[k] = true;
-  toplam.ikki[w[0] + ' ' + w[1]] = true;
+function jshNorm(x) {
+  var s = String(x || '').replace(/\D/g, '');
+  return s.length === 14 ? s : '';
 }
 
-/** Ro'yxat varag'idagi barcha ismlarni yig'adi (ustun tartibi muhim emas; Familiya/Ism alohida bo'lsa ham) */
-function ismlarniYigish(v, toplam) {
-  v.forEach(function (row) {
-    var qator = ismKalit(row.join(' '));
-    var b = String(row.join(' ')).toUpperCase().replace(/[`'‘’ʻʼ]/g, '');
-    for (var j = 0; j < BOSHAGAN_SOZLAR.length; j++) if (b.indexOf(BOSHAGAN_SOZLAR[j].replace(/'/g, '')) >= 0) return;
-    if (!qator) return;
-    var matn = row.map(function (x) { return String(x).trim(); });
-    for (var i = 0; i < matn.length; i++) {
-      if (!matn[i] || /\d/.test(matn[i])) continue;
-      ismniQosh_(matn[i], toplam);
-      if (i + 1 < matn.length && matn[i + 1] && !/\d/.test(matn[i + 1])) {
-        ismniQosh_(matn[i] + ' ' + matn[i + 1], toplam);
-        if (i + 2 < matn.length && matn[i + 2] && !/\d/.test(matn[i + 2])) ismniQosh_(matn[i] + ' ' + matn[i + 1] + ' ' + matn[i + 2], toplam);
+function sarlavhaTop_(head, re) {
+  for (var r = 0; r < head.length; r++)
+    for (var c = 0; c < head[r].length; c++)
+      if (re.test(String(head[r][c]).replace(/\s+/g, ' ').trim())) return { r: r, c: c };
+  return null;
+}
+
+/** Varaq turini sarlavhalariga qarab aniqlaydi: 'kadr' | 'pps' | 'dekret' | 'yagona' | null */
+function varaqTuri(nom, head) {
+  if (VARAQ_ISTISNO.test(nom)) return null;
+  if (/yagona/i.test(nom) && sarlavhaTop_(head, /^F\.?\s?I\.?\s?Sh\.?$/i)) return 'yagona';
+  if (sarlavhaTop_(head, /^Dekretchi F\.?I\.?Sh/i)) return 'dekret';
+  if (sarlavhaTop_(head, /F\.?I\.?Sh/i) && sarlavhaTop_(head, /^JAMI SHTAT$/i)) return 'pps';
+  if (sarlavhaTop_(head, /^Ism Sharifi$/i)) return 'kadr';
+  return null;
+}
+
+/**
+ * varaqlar: [{fayl, nom, values(2D displayValues)}]
+ * → {ishlaydi:{kalit:{fio,jsh,joy}}, jsh:{jsh:kalit}, boshagan:{kalit:{fio,sana,joy}}, soni}
+ */
+function bazaTahlil(varaqlar) {
+  var b = { ishlaydi: {}, jsh: {}, boshagan: {}, uch: {}, soni: 0 };
+  function ishlaydi(fio, jsh, joy) {
+    var k = ismKalit(fio);
+    if (!k || k.split(' ').length < 2 || /^VAKANT|SAKRASHENI|^BOSH$/i.test(k)) return;
+    if (!b.ishlaydi[k]) b.soni++;
+    b.ishlaydi[k] = { fio: fio, jsh: jsh || (b.ishlaydi[k] && b.ishlaydi[k].jsh) || '', joy: joy };
+    if (jsh) b.jsh[jsh] = k;
+    var w = k.split(' ');
+    if (w.length >= 3) { var u = w.slice(0, 3).join(' '); b.uch[u] = b.uch[u] === undefined ? k : (b.uch[u] === k ? k : null); }
+  }
+  function boshagan(fio, sana, joy) {
+    var k = ismKalit(fio);
+    if (!k) return;
+    var eski = b.boshagan[k];
+    if (!eski || (sanaOl(sana) && (!sanaOl(eski.sana) || sanaOl(sana) > sanaOl(eski.sana)))) b.boshagan[k] = { fio: fio, sana: sana, joy: joy };
+  }
+
+  varaqlar.forEach(function (vq) {
+    var v = vq.values, head = v.slice(0, 8), tur = varaqTuri(vq.nom, head);
+    if (!tur) return;
+    var joy = vq.fayl + ' / ' + vq.nom;
+    if (tur === 'kadr') {
+      var h = sarlavhaTop_(head, /^Ism Sharifi$/i), cJ = sarlavhaTop_(head, /^JSH/i), cI = sarlavhaTop_(head, /^Izo[xh]$/i);
+      for (var r = h.r + 1; r < v.length; r++) {
+        ishlaydi(v[r][h.c], cJ ? jshNorm(v[r][cJ.c]) : '', joy);
+        if (cI && v[r][cI.c]) {
+          var m = String(v[r][cI.c]).match(/^\s*(.+?)\s+(\d{1,2}[.,]\d{1,2}[.,]\d{4})\s*(?:yil\w*\s*)?dan\s+bo\W?shadi/i);
+          if (m) boshagan(m[1], m[2].replace(/,/g, '.'), joy);
+        }
+      }
+    } else if (tur === 'dekret') {
+      var hd = sarlavhaTop_(head, /^Dekretchi F\.?I\.?Sh/i);
+      for (var r2 = hd.r + 1; r2 < v.length; r2++) {
+        // "A | B", "A / B", "A -> B" — bir katakda bir nechta dekretchi
+        String(v[r2][hd.c]).split(/\s*(?:\||\/|->)\s*/).forEach(function (x) { ishlaydi(x, '', joy + ' (dekret)'); });
+      }
+    } else if (tur === 'yagona') {
+      var hy = sarlavhaTop_(head, /^F\.?\s?I\.?\s?Sh\.?$/i), jy = sarlavhaTop_(head, /^JSHSHIR$/i);
+      for (var r3 = hy.r + 1; r3 < v.length; r3++) ishlaydi(v[r3][hy.c], jy ? jshNorm(v[r3][jy.c]) : '', joy);
+    } else if (tur === 'pps') {
+      var hp = sarlavhaTop_(head, /F\.?I\.?Sh/i), jp = sarlavhaTop_(head, /^JSHSHIR$/i), sp = sarlavhaTop_(head, /^JAMI SHTAT$/i);
+      var sanaUst = [];
+      v[hp.r].forEach(function (x, i) { if (/^sana$/i.test(String(x).trim())) sanaUst.push(i); });
+      for (var r4 = hp.r + 1; r4 < v.length; r4++) {
+        var fio = v[r4][hp.c];
+        if (!fio) continue;
+        var shtat = Number(String(v[r4][sp.c]).replace(/\s/g, '').replace(',', '.')) || 0;
+        if (shtat > 0) { ishlaydi(fio, jp ? jshNorm(v[r4][jp.c]) : '', joy); continue; }
+        var oxirgi = '';
+        sanaUst.forEach(function (c) { if (sanaOl(v[r4][c])) oxirgi = String(v[r4][c]).replace(/,/g, '.'); });
+        boshagan(fio, oxirgi, joy + ' (shtat 0)');
       }
     }
   });
+  return b;
 }
 
-function ismBazadaBormi(fio, toplam) {
+/** Raqam egasining bazadagi holati: {holat:'Bor'|"Bo'shagan dd.mm.yyyy"|"Bazada yo'q", jsh} */
+function xodimHolati(fio, jsh, baza) {
+  if (!fio) return { holat: '' };
+  var j = jshNorm(jsh);
+  if (j && baza.jsh[j]) return { holat: BAZADA_BOR, jsh: j };
   var k = ismKalit(fio);
-  if (!k) return true;
-  if (toplam.toliq[k]) return true;
-  var w = k.split(' ');
-  if (w.length >= 2 && toplam.ikki[w[0] + ' ' + w[1]]) return true;
-  return false;
+  var topildi = baza.ishlaydi[k];
+  if (!topildi) {
+    var w = k.split(' ');
+    if (w.length >= 3 && baza.uch[w.slice(0, 3).join(' ')]) topildi = baza.ishlaydi[baza.uch[w.slice(0, 3).join(' ')]];
+  }
+  if (topildi) return { holat: BAZADA_BOR, jsh: topildi.jsh || '' };
+  var bo = baza.boshagan[k];
+  if (bo) return { holat: "Bo'shagan" + (bo.sana ? ' ' + bo.sana : ''), jsh: '' };
+  return { holat: BAZADA_YOQ, jsh: '' };
+}
+
+/** Raqamlar varag'idagi J ustuni qiymati ogohlantirish beradimi */
+function ogohlantirishmi(j) {
+  return j !== '' && j !== null && j !== undefined && j !== BAZADA_BOR && j !== '—';
 }
 
 // Node.js testlari uchun eksport (Google Apps Script'da e'tiborsiz qoladi)
 if (typeof module !== 'undefined') {
   module.exports = { raqamNorm: raqamNorm, oylikBaza: oylikBaza, fakturaParse: fakturaParse, hisobla: hisobla,
-    ismKalit: ismKalit, ismlarniYigish: ismlarniYigish, ismBazadaBormi: ismBazadaBormi, oyQosh: oyQosh, C: C, BAZADA_YOQ: BAZADA_YOQ };
+    ismKalit: ismKalit, bazaTahlil: bazaTahlil, xodimHolati: xodimHolati, varaqTuri: varaqTuri, oyQosh: oyQosh, C: C, BAZADA_YOQ: BAZADA_YOQ };
 }

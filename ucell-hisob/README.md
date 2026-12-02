@@ -42,8 +42,30 @@ Jadval: https://docs.google.com/spreadsheets/d/1UcFr86_8bVNL3OM1SuFZWPZTxgwjFRau
 
 ## Bo'shagan xodim (🔔)
 
-- **Xodimlar bazasi** varag'iga ishchilar va o'qituvchilar ro'yxatining havolasini qo'ying. Varaq nomi bo'sh qolsa, fayldagi barcha varaqlar o'qiladi.
-- Skript ro'yxatdagi barcha ismlarni o'qiydi. Ustunlar tartibi muhim emas: *Familiya / Ism / Sharif* alohida ustunlarda bo'lsa ham, lotin yoki kirill yozuvida bo'lsa ham ishlaydi.
-- Qatorda "bo'shagan" yoki "uvol" so'zi bo'lsa, o'sha xodim bo'shagan hisoblanadi.
+**Xodimlar bazasi** varag'iga ikkita baza ulangan:
+
+| Baza | Qaysi varaqlar o'qiladi | Qanday aniqlanadi |
+|---|---|---|
+| Ishchi-xizmatchilar (Kadrlar) | Asosiy baza, RJ, Innovatsiya, Muzey, Harbiy Markaz (sarlavhada "Ism Sharifi" bo'lgan varaqlar), Dekretchilar, 🔗 Yagona xodimlar | Ismi bor qator: **ishlaydi**. Izox ustunidagi *"FIO 21.10.2026 dan bo'shadi"* yozuvi: **bo'shagan**, o'sha sana bilan |
+| Professor-o'qituvchilar (PPS) | Ishlashga YYYY-YYYY | JAMI SHTAT > 0 bo'lsa: **ishlaydi**. 0 bo'lsa: **bo'shagan**, oxirgi stavka o'zgargan sana bilan |
+
+Quyidagi varaqlar o'qilmaydi, chunki ularda eski xodimlar ham bor: Tarix, O'tgan yil, Tekshiruv, Vakantlar, Svod va boshqalar.
+
+- Xodim biror joyda ishlayotgan bo'lsa, **Bor** deb olinadi. Bu boshqa lavozimdan bo'shagan bo'lsa ham shunday.
+- Natija Raqamlar varag'ining **J ustuni**ga yoziladi: `Bor`, `Bo'shagan 21.10.2026` yoki `Bazada yo'q`. Topilgan xodimning JSHSHIRi **M ustuni**ga yoziladi. Keyingi tekshiruvlarda JSHSHIR bo'yicha solishtiriladi, shuning uchun ism yozilishi farq qilsa ham topiladi.
+- `Bor` bo'lmagan va raqami hali faol xodimlar **🔔 Ogohlantirishlar** varag'iga chiqadi. *Bo'shagan sana* (G) yoki *O'chirilgan sana* (F) yozilsa, xodim ro'yxatdan chiqadi.
+- Ism-sharif o'rniga lavozim yozilgan qatorlarga *Bazada tekshirilmasin* (I ustuni) ✓ belgisini qo'ying. Masalan: "Rektor", "Moliya ishlari prorektor".
 - Baza har kuni soat 07:00 da avtomatik tekshiriladi. Qo'lda tekshirish uchun: **🔔 → Qayta tekshirish**.
-- Ism-sharifi bazada bo'lmaydigan raqamlar uchun (masalan "Moliya ishlari prorektor") *Bazada tekshirilmasin* ✓ belgisini qo'ying.
+- **Yangi o'quv yili**da (masalan "Shtatlar jadvali baza 2027-2028") faqat Xodimlar bazasi varag'idagi havolani almashtiring. Kod o'zgarmaydi.
+
+## Boshqa akkaunt yoki boshqa kompyuterda ishlatish
+
+Skript jadvalning ichida turadi va Google serverida ishlaydi, shuning uchun kompyuter muhim emas. Muhimi, **qaysi Google akkaunt** ishlatishi.
+
+1. **Ucell jadvali**ni o'sha akkauntga **Muharrir** huquqi bilan ulashing. Yoki o'sha akkauntda *Fayl → Nusxa yaratish* qiling. Nusxa skriptni ham o'zi bilan oladi.
+2. **Ikkala xodimlar bazasi**ni ham o'sha akkauntga ulashing. **Ko'ruvchi** huquqi yetarli. Busiz skript bazani o'qiy olmaydi, *Xodimlar bazasi → Holat* ustunida ❌ chiqadi.
+3. **Fakturalar** papkasini ham ulashing. Kamida faktura fayllarini ko'ra olishi kerak.
+4. O'sha akkauntda **📱 Ucell hisob → ⚙️ Sozlash** ni bir marta bosing. Har bir akkaunt Google ruxsatini o'zi beradi. Kunlik avtomatik tekshiruv ham shu akkauntga o'rnatiladi.
+5. Apps Script vaqt zonasi **Tashkent** bo'lishi kerak. Nusxa yaratilganda u ham ko'chadi.
+
+Kodda akkaunt, email yoki fayl ID yozilmagan. Barcha havolalar jadvalning o'zida, *Xodimlar bazasi* va *Fakturalar* varaqlarida saqlanadi.
