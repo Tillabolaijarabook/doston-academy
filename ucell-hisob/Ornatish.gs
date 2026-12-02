@@ -14,16 +14,6 @@
  * hammasi o'rnatilgandan keyin jadvalning o'ziga kiritiladi.
  */
 
-// Standart Ucell tariflari (o'rnatishda Tariflar varag'i bo'sh bo'lsa yoziladi; keyin jadvalda o'zgartiriladi)
-var STANDART_TARIFLAR = [
-  ['Для Бизнеса 25', 25000], ['Для Бизнеса 35', 35000], ['Для Бизнеса 45', 45000], ['Для Бизнеса 65', 65000],
-  ['Для Бизнеса 80', 80000], ['Для Бизнеса 100', 100000], ['For Business 25', 25000], ['For Business 45', 45000],
-  ['For Business 150', 150000], ['Voice of Business', 20000], ['Biznes ovozi', 20000], ['M2M Humo', 9500],
-  ['Maqsad 50', 50000], ['Maqsad Lite PO', 35000], ['Maqsad Pro PO', 70000], ['Maqsad Max PO', 100000],
-  ['Vatanparvar 30', 35000], ['Manager', 30000], ['Smart Business XS', 36000], ['MIB S', 50000],
-  ['Internet 1', 35000], ['3 Гига', 25000], ['15 Гига', 50000]
-];
-
 var STANDART_BAZALAR = [
   ['Ishchi-xizmatchilar (Kadrlar)', ''],
   ['Professor-o\'qituvchilar (PPS)', '']
@@ -52,7 +42,7 @@ function ornatish() {
 
   // 2. Standart tariflar
   var tar = ss.getSheetByName(SH.TARIFF);
-  if (tar.getLastRow() < 2) tar.getRange(2, 1, STANDART_TARIFLAR.length, 2).setValues(STANDART_TARIFLAR);
+  if (!tar.getRange('A2').getValue()) tar.getRange(2, 1, STANDART_TARIFLAR.length, 2).setValues(STANDART_TARIFLAR);
 
   // 3. Xodimlar bazasi qatorlari va havolalar
   var base = ss.getSheetByName(SH.BASE);
@@ -80,21 +70,8 @@ function ornatish() {
     if (sh) { ss.setActiveSheet(sh); ss.moveActiveSheet(idx + 1); }
   });
 
-  // 6. Formatlar, ranglar, kunlik trigger (Kod.gs → sozlash)
+  // 6. Formatlar, ranglar, kunlik trigger (Kod.gs → sozlash). Raqamlar bo'sh bo'lsa — xodimlarni ko'chirish taklif qilinadi
   sozlash();
-
-  // 7. Raqamlarni import qilish taklifi
-  var num = ss.getSheetByName(SH.NUM);
-  if (num.getLastRow() < 2) {
-    var imp = ui.alert('Raqamlar ro\'yxati bo\'sh',
-      'Raqamlar va ularning egalarini (xodimlarni) hozir ko\'chiramizmi?\n\n' +
-      '• Boshqa "Ucell ushlanma" jadvali bo\'lsa — raqamlar, egalari, sanalar, tarif tarixi, xizmatlar, ushlanmasin davrlari, ' +
-      'arxiv va baza havolalari to\'liq ko\'chiriladi.\n' +
-      '• Oddiy ro\'yxat (Google Sheets yoki Excel) bo\'lsa — "Nomer/Raqam", "Tarif", "FIO" ustunlari olinadi.',
-      ui.ButtonSet.YES_NO);
-    if (imp === ui.Button.YES) raqamlarniImport();
-  }
-  ss.setActiveSheet(num);
 }
 
 /**

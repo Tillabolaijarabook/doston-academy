@@ -59,6 +59,16 @@ var SERV_HEADERS = ['Raqam', 'Xizmat', 'Oylik summa', 'Boshlanish sanasi', 'Nech
 var USHL_HEADERS = ['Raqam', 'Ushlanmasin (shu kundan)', 'Qayta ochilgan (shu kundan hisob)', 'Sabab'];
 var ARXIV_HEADERS = ['Oy', 'Tur', 'Raqam', 'FIO', 'Bazaviy', "Qo'shimcha", 'Tuzatish', 'Jami', 'Hisoblangan'];
 
+// Standart Ucell tariflari (o'rnatishda Tariflar varag'i bo'sh bo'lsa yoziladi; keyin jadvalda o'zgartiriladi)
+var STANDART_TARIFLAR = [
+  ['Для Бизнеса 25', 25000], ['Для Бизнеса 35', 35000], ['Для Бизнеса 45', 45000], ['Для Бизнеса 65', 65000],
+  ['Для Бизнеса 80', 80000], ['Для Бизнеса 100', 100000], ['For Business 25', 25000], ['For Business 45', 45000],
+  ['For Business 150', 150000], ['Voice of Business', 20000], ['Biznes ovozi', 20000], ['M2M Humo', 9500],
+  ['Maqsad 50', 50000], ['Maqsad Lite PO', 35000], ['Maqsad Pro PO', 70000], ['Maqsad Max PO', 100000],
+  ['Vatanparvar 30', 35000], ['Manager', 30000], ['Smart Business XS', 36000], ['MIB S', 50000],
+  ['Internet 1', 35000], ['3 Гига', 25000], ['15 Гига', 50000]
+];
+
 // Ucell oylik internet to'plamlari (avtomatik yangilanadigan) — Tariflar varag'ining D:E ustunlariga yoziladi
 var STANDART_INTERNET = [
   ['1 GB', 10000], ['3 GB', 17000], ['5 GB', 25000], ['10 GB', 40000], ['20 GB', 60000], ['30 GB', 75000],
@@ -118,11 +128,9 @@ function sozlash() {
     SpreadsheetApp.getUi().alert('Diqqat: skript vaqt zonasi ' + Session.getScriptTimeZone() + '.\n' +
       'Apps Script → ⚙️ Loyiha sozlamalari → Vaqt zonasi: (GMT+05:00) Tashkent qilib qo\'ying, aks holda sanalar 1 kunga siljishi mumkin.');
   }
-  // Tariflar varag'i Raqamlar'dan oldin kerak (tarif ro'yxati uchun)
-  if (!ss.getSheetByName(SH.TARIFF)) {
-    var t0 = varaqOlish_(ss, SH.TARIFF, ['Tarif', 'Oylik narx']);
-    if (typeof STANDART_TARIFLAR !== 'undefined') t0.getRange(2, 1, STANDART_TARIFLAR.length, 2).setValues(STANDART_TARIFLAR);
-  }
+  // Tariflar varag'i Raqamlar'dan oldin kerak (tarif ro'yxati uchun); bo'sh bo'lsa standart tariflar yoziladi
+  var t0 = varaqOlish_(ss, SH.TARIFF, ['Tarif', 'Oylik narx']);
+  if (!t0.getRange('A2').getValue()) t0.getRange(2, 1, STANDART_TARIFLAR.length, 2).setValues(STANDART_TARIFLAR);
 
   // Raqamlar
   var num = varaqOlish_(ss, SH.NUM, NUM_HEADERS);
@@ -202,6 +210,14 @@ function sozlash() {
   });
   ScriptApp.newTrigger('bazaniTekshirish').timeBased().everyDays(1).atHour(7).create();
 
+  var ui0 = SpreadsheetApp.getUi();
+  if (oxirgiRaqamQatori_(num) < 2 && typeof raqamlarniImport === 'function') {
+    var imp = ui0.alert('Raqamlar varag\'i bo\'sh',
+      'Raqamlar va ularning egalarini (xodimlarni) boshqa fayldan hozir ko\'chiramizmi?\n\n' +
+      'Manba: avvalgi "Ucell ushlanma" jadvali (hammasi to\'liq ko\'chadi) yoki oddiy ro\'yxat (Nomer / Tarif / FIO).\n' +
+      'Manba fayl shu akkauntga kamida "Ko\'ruvchi" huquqi bilan ochiq bo\'lishi kerak.', ui0.ButtonSet.YES_NO);
+    if (imp === ui0.Button.YES) { raqamlarniImport(); return; }
+  }
   SpreadsheetApp.getUi().alert('Sozlash tugadi ✅\n\n' +
     '1) "' + SH.BASE + '" varag\'idagi bazalar shu akkauntga ochiq bo\'lishi kerak (kamida Ko\'ruvchi).\n' +
     '2) Ucell fakturasini: 📱 Ucell hisob → 📤 Faktura yuklash (Excel).\n' +
