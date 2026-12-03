@@ -22,7 +22,7 @@ var STANDART_BAZALAR = [
 // Funksiya — chunki Apps Script fayllarni ro'yxat tartibida yuklaydi va SH (Kod.gs) hali aniqlanmagan bo'lishi mumkin
 function varaqTartibi_() { return [SH.BELL, SH.NUM, SH.HIST, SH.SERV, SH.USHL, SH.TARIFF, SH.INV, SH.BASE, SH.ARXIV]; }
 
-var KERAKLI_KOD_VERSIYA = 4;
+var KERAKLI_KOD_VERSIYA = 5;
 
 /** Kod.gs mavjud va O'rnatish.gs bilan bir xil versiyadami — aks holda tushunarli xabar */
 function kodTekshir_() {

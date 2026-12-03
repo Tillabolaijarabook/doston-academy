@@ -1,6 +1,6 @@
 /**
  * UCELL USHLANMA TIZIMI — BITTA FAYL (Kod.gs + O'rnatish.gs birlashtirilgan)
- * Apps Script'da faqat SHU fayl bo'lsin: boshqa barcha .gs fayllarni o'chiring.
+ * Apps Script'da shu fayl bo'lsin (bir martalik ko'chirish uchun BirMartalik_Kochirish.gs vaqtincha yonida turishi mumkin).
  */
 /**
  * UCELL KORPORATIV RAQAMLAR — OYLIK USHLANMA HISOBI
@@ -26,7 +26,7 @@
 
 // ====================== SOZLAMALAR ======================
 // Kod versiyasi: O'rnatish.gs shu bilan mosligini tekshiradi. Ikkala fayl doim birga yangilanadi.
-var KOD_VERSIYA = 4;
+var KOD_VERSIYA = 5;
 
 var SH = {
   BELL: '🔔 Ogohlantirishlar',
@@ -104,6 +104,7 @@ function onOpen() {
     .addItem('💰 Oylik ushlanmani hisoblash', 'ushlanmaniHisoblash')
     .addItem('📤 Faktura yuklash (Excel)', 'fakturaYuklashOynasi')
     .addItem('📄 Fakturalarni tekshirish (havolalarni o\'qish)', 'fakturalarniTekshirish')
+    .addItem('🔍 Fakturani raqamlar bo\'yicha solishtirish', 'fakturaSolishtirMenyu')
     .addSeparator()
     .addItem('✏️ Tarif va xizmat', 'tarifVaXizmatOynasi')
     .addItem('➕ Yangi raqam qo\'shish', 'yangiRaqamOynasi')
@@ -115,6 +116,10 @@ function onOpen() {
     .addItem('🧩 O\'rnatish (yangi jadval)', 'ornatish')
     .addItem('⚙️ Formatlarni qayta sozlash', 'sozlash')
     .addToUi();
+  // Bir martalik ko'chirish fayli (BirMartalik_Kochirish.gs) qo'yilgan bo'lsa — alohida menyu
+  if (typeof noyabrKochirishOynasi === 'function') {
+    ui.createMenu('📥 Ko\'chirish').addItem('📥 Noyabr ro\'yxatini ko\'chirish (bir martalik)', 'noyabrKochirishOynasi').addToUi();
+  }
 
   ui.createMenu(n > 0 ? ('🔔 Bo\'shaganlar: ' + n) : '🔔')
     .addItem(n > 0 ? (n + ' ta raqam egasi bazada yo\'q — ko\'rish') : 'Ogohlantirish yo\'q', 'ogohlantirishlarniOchish')
@@ -550,8 +555,10 @@ function fakturalarniTekshirish() {
         '✅ O\'qildi ' + Utilities.formatDate(new Date(), TZ, 'dd.MM.yyyy HH:mm') + (f.izoh ? ' — ' + f.izoh : '')]]);
       if (f.yangiUrl) inv.getRange(i + 2, 1).setValue(f.yangiUrl);
       var yangi = yangiRaqamlarniQoshish_(ss, f);
+      var sol = fakturaTekshiruvi_(ss, f);
       xabar.push(f.davr + ': ' + Object.keys(f.raqamlar).length + ' ta raqam' +
-        (yangi ? ' — ' + yangi + ' ta YANGI raqam Raqamlar\'ga qo\'shildi (egasi aniqlanmagan 🔔)' : ''));
+        (yangi ? ' — ' + yangi + ' ta YANGI raqam Raqamlar\'ga qo\'shildi (egasi aniqlanmagan 🔔)' : '') +
+        ' — ⚠️ farqi bor: ' + sol.soni.farq + ' ta ("' + sol.varaq + '")');
     } catch (e) {
       inv.getRange(i + 2, 5).setValue('❌ ' + e.message);
       xabar.push('Qator ' + (i + 2) + ': xato — ' + e.message);
@@ -660,9 +667,80 @@ function fakturaYuklash(nom, b64) {
     '✅ Yuklandi ' + Utilities.formatDate(new Date(), TZ, 'dd.MM.yyyy HH:mm') + ' (' + nom + ')']]);
   inv.getRange(qator, 4).setNumberFormat(PUL_FORMAT);
   var yangi = yangiRaqamlarniQoshish_(ss, f);
+  var sol = fakturaTekshiruvi_(ss, f);
   return '✅ ' + oyNomi(f.davr) + ' fakturasi yuklandi: ' + Object.keys(f.raqamlar).length + ' ta raqam, jami ИТОГО ' + pul(jami) +
+    '\n\n🔍 Raqamlar bo\'yicha solishtirish: ✅ mos ' + sol.soni.mos + ' ta, ⚠️ farqi bor ' + sol.soni.farq + ' ta' +
+    (sol.turlar ? '\n' + sol.turlar : '') + '\nTafsiloti: "' + sol.varaq + '" varag\'ida.' +
     (yangi ? '\n🔔 ' + yangi + ' ta yangi raqam Raqamlar\'ga qo\'shildi (egasi aniqlanmagan).' : '') +
     '\n\nKeyingi qadam: 💰 Oylik ushlanmani hisoblash (' + oyNomi(oyQosh(f.davr, 1)) + ').';
+}
+
+/** Fakturani raqamlar bo'yicha solishtirib, "Faktura tekshiruvi YYYY-MM" varag'iga yozadi */
+function fakturaTekshiruvi_(ss, f) {
+  var num = ss.getSheetByName(SH.NUM);
+  var oxir = oxirgiRaqamQatori_(num);
+  var raqamlar = oxir >= 2 ? num.getRange(2, 1, oxir - 1, NUM_HEADERS.length).getValues() : [];
+  function oqi(nom, ust) { var sh = ss.getSheetByName(nom); return sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, ust).getValues() : []; }
+  var tar = ss.getSheetByName(SH.TARIFF);
+  var internet = tar && tar.getLastRow() > 1 ? tar.getRange(2, 4, tar.getLastRow() - 1, 2).getValues().filter(function (r) { return r[0]; }) : [];
+  var res = fakturaSolishtir(f, raqamlar, { tarixRows: oqi(SH.HIST, 6), xizmatRows: oqi(SH.SERV, 5),
+    narxlar: tariflarXaritasi_(ss), internet: internet });
+
+  var nom = 'Faktura tekshiruvi ' + f.davr;
+  var eski = ss.getSheetByName(nom); if (eski) ss.deleteSheet(eski);
+  var sh = ss.insertSheet(nom);
+  sh.getRange('A1').setValue('🔍 ' + oyNomi(f.davr) + ' fakturasi — raqamlar bo\'yicha solishtirish').setFontSize(13).setFontWeight('bold');
+  sh.getRange('A2').setValue('✅ mos: ' + res.soni.mos + '   ⚠️ farqi bor: ' + res.soni.farq + '   (tekshirildi: ' +
+    Utilities.formatDate(new Date(), TZ, 'dd.MM.yyyy HH:mm') + ')').setFontColor('#555555');
+  var h = ['Holat', 'Raqam', 'FIO', 'Tarif (bazada)', 'Tarif (fakturada)', 'Oylik to\'lov (biz hisoblagan)',
+    'Oylik to\'lov (fakturada, Услуги)', 'Farq', 'Izoh'];
+  sh.getRange(4, 1, 1, h.length).setValues([h]).setFontWeight('bold').setBackground('#1f4e79').setFontColor('#ffffff').setWrap(true);
+  var v = res.qatorlar.map(function (x) { return [x.holat, x.raqam, x.fio, x.bazaTarif, x.fTarif, x.bizOylik, x.fOylik, x.farq, x.muammo]; });
+  if (v.length) {
+    sh.getRange(5, 2, v.length, 1).setNumberFormat('@');
+    sh.getRange(5, 1, v.length, h.length).setValues(v);
+    sh.getRange(5, 6, v.length, 3).setNumberFormat(PUL_FORMAT);
+    if (res.soni.farq) sh.getRange(5, 1, res.soni.farq, h.length).setBackground('#fff3cd');
+  }
+  sh.setFrozenRows(4);
+  sh.setColumnWidth(1, 50); sh.setColumnWidth(2, 120); sh.setColumnWidth(3, 280); sh.setColumnWidths(4, 2, 140);
+  sh.setColumnWidths(6, 3, 120); sh.setColumnWidth(9, 480);
+  if (v.length) sh.getRange(4, 1, v.length + 1, h.length).createFilter();
+
+  // Turlar bo'yicha qisqacha
+  var tur = {};
+  res.qatorlar.forEach(function (x) {
+    if (x.holat !== '⚠️') return;
+    x.muammo.split('; ').forEach(function (m) {
+      var k = /^Tarif o'zgargan/.test(m) ? 'Tarif o\'zgargan' : /^Oylik to'lov farqi/.test(m) ? 'Tarif narxi bazadagidan farq qiladi' :
+        /KO'P/.test(m) ? 'Fakturada oylik to\'lov ko\'p' : /KAM/.test(m) ? 'Fakturada oylik to\'lov kam' :
+        /fakturasida yo'q/.test(m) ? 'Fakturada yo\'q' : /Bazada yo'q/.test(m) ? 'Bazada yo\'q (yangi)' : 'Boshqa';
+      tur[k] = (tur[k] || 0) + 1;
+    });
+  });
+  res.turlar = Object.keys(tur).map(function (k) { return '• ' + k + ': ' + tur[k]; }).join('\n');
+  res.varaq = nom;
+  return res;
+}
+
+function fakturaSolishtirMenyu() {
+  var ui = SpreadsheetApp.getUi(), ss = SpreadsheetApp.getActive();
+  var inv = ss.getSheetByName(SH.INV);
+  var v = inv && inv.getLastRow() > 1 ? inv.getRange(2, 1, inv.getLastRow() - 1, 2).getValues().filter(function (r) { return r[0]; }) : [];
+  if (!v.length) { ui.alert('Avval fakturani yuklang: 📤 Faktura yuklash (Excel).'); return; }
+  var davrlar = v.map(function (r) { return String(r[1]); }).filter(function (d) { return /^\d{4}-\d{2}$/.test(d); }).sort();
+  var std = davrlar[davrlar.length - 1] || '';
+  var p = ui.prompt('🔍 Fakturani solishtirish', 'Qaysi oy fakturasi? (YYYY-MM)\nBo\'sh qoldirsangiz: ' + std, ui.ButtonSet.OK_CANCEL);
+  if (p.getSelectedButton() !== ui.Button.OK) return;
+  var davr = (p.getResponseText() || '').trim() || std;
+  var qator = v.filter(function (r) { return String(r[1]) === davr; })[0];
+  if (!qator) { ui.alert(davr + ' davri uchun faktura topilmadi.'); return; }
+  var f = fakturaOqish_(String(qator[0]));
+  var yangi = yangiRaqamlarniQoshish_(ss, f);
+  var res = fakturaTekshiruvi_(ss, f);
+  ss.setActiveSheet(ss.getSheetByName(res.varaq));
+  ui.alert('🔍 ' + oyNomi(f.davr) + ' fakturasi', '✅ mos: ' + res.soni.mos + ' ta\n⚠️ farqi bor: ' + res.soni.farq + ' ta\n' +
+    (res.turlar || '') + (yangi ? '\n\n🔔 ' + yangi + ' ta yangi raqam Raqamlar\'ga qo\'shildi.' : ''), ui.ButtonSet.OK);
 }
 
 function idAjrat_(url) {
@@ -1072,6 +1150,92 @@ function fakturaParse(v) {
   return { davr: davr, raqamlar: res };
 }
 
+/**
+ * Fakturani har bir raqam bo'yicha bazadagi ma'lumot bilan solishtiradi (sof funksiya).
+ * Tekshiriladi: tarif nomi, fakturadagi tarifning narxi ↔ bizning oylik to'lov,
+ * fakturadagi oylik to'lov (Услуги) ↔ biz hisoblagan oylik (tarif + ro'yxatdagi xizmatlar),
+ * fakturada yo'q / bazada yo'q raqamlar.
+ * opt: { tarixRows, xizmatRows, narxlar: {TARIF_KALIT: narx}, internet }
+ * → { qatorlar: [{raqam, fio, bazaTarif, fTarif, bizOylik, fOylik, farq, holat, muammo}], soni: {mos, farq} }
+ */
+function fakturaSolishtir(faktura, raqamlar, opt) {
+  opt = opt || {};
+  var P = faktura.davr, fR = faktura.raqamlar;
+  var y = Number(P.slice(0, 4)), m = Number(P.slice(5, 7)) - 1;
+  var bosh = new Date(y, m, 1), ohir = new Date(y, m + 1, 0);
+  var tarix = {}, xizmat = {};
+  (opt.tarixRows || []).forEach(function (r) {
+    var k = raqamNorm(r[0]), s = sanaOl(r[1]);
+    if (k && s) (tarix[k] = tarix[k] || []).push({ sana: s, eskiTarif: r[2], eski: r[3], yangiTarif: r[4], yangi: r[5] });
+  });
+  (opt.xizmatRows || []).forEach(function (r) {
+    var k = raqamNorm(r[0]), s = sanaOl(r[3]);
+    if (!k || !s || !(Number(r[2]) > 0)) return;
+    (xizmat[k] = xizmat[k] || []).push({ xizmat: String(r[1]), summa: Number(r[2]), oylar: Number(r[4]) || 1,
+      boshOy: s.getFullYear() + '-' + (s.getMonth() < 9 ? '0' : '') + (s.getMonth() + 1) });
+  });
+  var narxlar = opt.narxlar || {};
+  var out = [], bor = {};
+  raqamlar.forEach(function (row) {
+    var raqam = raqamNorm(row[C.RAQAM - 1]);
+    if (!raqam || bor[raqam]) return;
+    bor[raqam] = true;
+    var fio = String(row[C.FIO - 1] || '').trim();
+    var faol = sanaOl(row[C.FAOL - 1]), ochir = sanaOl(row[C.OCHIR - 1]);
+    var fi = fR[raqam];
+    var bazaTarif = String(row[C.TARIF - 1] || '');
+    if ((faol && faol > ohir) || (ochir && ochir < bosh)) {
+      if (fi) out.push({ raqam: raqam, fio: fio, bazaTarif: bazaTarif, fTarif: fi.tarif, bizOylik: 0, fOylik: fi.usl, farq: '',
+        holat: '⚠️', muammo: ochir && ochir < bosh ? "Bazada o'chirilgan (" + sanaMatn(ochir) + "), lekin fakturada hali bor" : 'Bazada hali ulanmagan, lekin fakturada bor' });
+      return;
+    }
+    var t = tarix[raqam] || [];
+    var b = oylikBaza(row, t, P, { xizmatlar: xizmat[raqam] });
+    if (!fi) {
+      out.push({ raqam: raqam, fio: fio, bazaTarif: bazaTarif, fTarif: '', bizOylik: b.toliq, fOylik: '', farq: '', holat: '⚠️',
+        muammo: oyNomi(P) + ' fakturasida yo\'q' });
+      return;
+    }
+    var muammo = [];
+    // 1) tarif nomi
+    var oyIchidaOzgardi = t.some(function (x) { return x.sana > bosh && x.sana <= ohir; });
+    if (fi.tarif && tarifKalit(fi.tarif) !== tarifKalit(bazaTarif))
+      muammo.push('Tarif o\'zgargan: bazada "' + bazaTarif + '", fakturada "' + fi.tarif + '"');
+    // 2) fakturadagi tarifning narxi ↔ bizning oylik to'lov
+    var fNarx = narxlar[tarifKalit(fi.tarif)];
+    var bizNarx = Number(row[C.SUMMA - 1]) || 0;
+    if (fNarx !== undefined && Math.abs(fNarx - bizNarx) >= 1)
+      muammo.push('Oylik to\'lov farqi: bazada ' + bizNarx + ', fakturadagi "' + fi.tarif + '" tarifi narxi ' + fNarx);
+    // 3) fakturadagi oylik to'lov (Услуги) ↔ biz hisoblagan oylik
+    var farq = '';
+    var qisman = (faol && faol > bosh) || (ochir && ochir <= ohir) || oyIchidaOzgardi;
+    if (fi.usl !== null && fi.usl !== undefined) {
+      farq = yaxlit(fi.usl - b.toliq);
+      if (Math.abs(farq) >= 1 && !(ochir && ochir <= ohir && farq < 0)) {
+        if (farq > 0) {
+          var tx = xizmatTaxmini(farq, opt.internet);
+          muammo.push('Fakturada oylik to\'lov ' + farq + ' so\'m KO\'P (' + fi.usl + ' > ' + b.toliq + ')' +
+            (tx ? ' — ehtimol xizmat: ' + tx : ' — tarif oshgan yoki xizmat qo\'shilgan'));
+        } else {
+          muammo.push('Fakturada oylik to\'lov ' + (-farq) + ' so\'m KAM (' + fi.usl + ' < ' + b.toliq + ')' +
+            (qisman ? ' — oy ichida ulangan/o\'zgargan, kun bo\'yicha bo\'lishi mumkin' : ' — tarif arzonlashgan bo\'lishi mumkin'));
+        }
+      }
+    }
+    out.push({ raqam: raqam, fio: fio, bazaTarif: bazaTarif, fTarif: fi.tarif, bizOylik: b.toliq,
+      fOylik: fi.usl === null || fi.usl === undefined ? '' : fi.usl, farq: farq,
+      holat: muammo.length ? '⚠️' : '✅', muammo: muammo.length ? muammo.join('; ') : 'Mos' });
+  });
+  Object.keys(fR).forEach(function (r) {
+    if (bor[r]) return;
+    out.push({ raqam: r, fio: '', bazaTarif: '', fTarif: fR[r].tarif, bizOylik: '', fOylik: fR[r].usl === null ? '' : fR[r].usl, farq: '',
+      holat: '⚠️', muammo: 'Bazada yo\'q — Raqamlar\'ga qo\'shildi, egasi aniqlanmagan' });
+  });
+  out.sort(function (a, b) { return (a.holat === b.holat ? 0 : a.holat === '⚠️' ? -1 : 1) || (a.fio || 'я').localeCompare(b.fio || 'я') || (a.raqam < b.raqam ? -1 : 1); });
+  var mos = out.filter(function (x) { return x.holat === '✅'; }).length;
+  return { qatorlar: out, soni: { mos: mos, farq: out.length - mos } };
+}
+
 /** Summa qaysi internet to'plam(lar)ga to'g'ri kelishini taxmin qiladi */
 function xizmatTaxmini(summa, internet) {
   var L = (internet || []).filter(function (x) { return x[0] && Number(x[1]) > 0; });
@@ -1403,7 +1567,7 @@ var STANDART_BAZALAR = [
 // Funksiya — chunki Apps Script fayllarni ro'yxat tartibida yuklaydi va SH (Kod.gs) hali aniqlanmagan bo'lishi mumkin
 function varaqTartibi_() { return [SH.BELL, SH.NUM, SH.HIST, SH.SERV, SH.USHL, SH.TARIFF, SH.INV, SH.BASE, SH.ARXIV]; }
 
-var KERAKLI_KOD_VERSIYA = 4;
+var KERAKLI_KOD_VERSIYA = 5;
 
 /** Kod.gs mavjud va O'rnatish.gs bilan bir xil versiyadami — aks holda tushunarli xabar */
 function kodTekshir_() {

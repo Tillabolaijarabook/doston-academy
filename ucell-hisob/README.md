@@ -61,6 +61,7 @@ Kodda shaxsiy ma'lumot yo'q: raqam, ism, havola yoki email yozilmagan. Hammasi o
 | 💰 Oylik ushlanmani hisoblash | Oyni so'raydi va Ushlanma hamda Tafsilot varaqlarini yaratadi |
 | 📤 Faktura yuklash (Excel) | Kompyuterdan .xlsx tanlanadi. Fayl Drive'ga yuklanadi, Google Sheets'ga o'giriladi va Fakturalar varag'iga qo'shiladi. Fakturada bor, Raqamlarda yo'q raqamlar avtomatik qo'shiladi |
 | ✏️ Tarif va xizmat | **Tarifni almashtirish**: yangi tarif va qaysi sanadan. **Xizmat qo'shish**: internet to'plami, summa, qaysi sanadan va necha oyga |
+| 🔍 Fakturani raqamlar bo'yicha solishtirish | Har bir raqam uchun bazadagi tarif va oylik to'lov fakturadagi bilan solishtiriladi. Natija **Faktura tekshiruvi YYYY-MM** varag'iga yoziladi. Faktura yuklanganda bu tekshiruv **avtomatik** bajariladi |
 | ➕ Yangi raqam qo'shish | Raqam, egasi, tarif va faollashtirilgan sana |
 | 🔄 Barcha ma'lumotlarni yangilash | Bo'sh oylik to'lovlarni Tariflar varag'idan to'ldiradi, egasiz raqamlarni belgilaydi, 🔔 ro'yxatini yangilaydi |
 | 👥 Xodimlar bazasini tekshirish | Kadrlar va PPS bazalari bilan solishtiradi |
@@ -116,3 +117,19 @@ Skript jadvalning ichida turadi va Google serverida ishlaydi, shuning uchun komp
 5. Apps Script vaqt zonasi **Tashkent** bo'lishi kerak. Nusxa yaratilganda u ham ko'chadi.
 
 Kodda akkaunt, email yoki fayl ID yozilmagan. Barcha havolalar jadvalning o'zida, *Xodimlar bazasi* va *Fakturalar* varaqlarida saqlanadi.
+
+## Bir martalik ko'chirish (`BirMartalik_Kochirish.gs`)
+
+Eski Excel fayldagi **"Noyabr uchun"** varag'idan raqamlar va ularning egalarini Raqamlar varag'iga ko'chirish uchun:
+
+1. Apps Script'da **＋ → Скрипт** orqali `BirMartalik_Kochirish` nomli fayl oching, kodni qo'ying va saqlang.
+2. Jadvalni yangilang (F5). Yuqorida **📥 Ko'chirish** menyusi paydo bo'ladi. Uni bosing va Excel faylni tanlang.
+3. Izohlardan quyidagilar avtomatik olinadi:
+   - *O'chirilgan sana*: "15,10,2026 yildan o'chirildi", "dan to'xtatildi", "nomiga o'tirildi" kabi izohlardan.
+   - *Faollashtirilgan sana*: "yangi ulandi" izohidan.
+   - *Ushlanmasin* ✓: "USHLANMASIN", "ushlamaslik" izohlaridan.
+   - Noyabrda 0 bo'lgan qatorlar ham hisobga olinadi.
+4. Tekshirish kerak bo'lgan qatorlar sariq rangda ko'rsatiladi.
+5. Ko'chirib bo'lgach, bu faylni Apps Script'dan **o'chiring**. Menyudagi tugma ham o'zi yo'qoladi.
+
+Varaq nomi va oyni fayl boshidagi `KOCHIRISH_VARAQ` va `KOCHIRISH_OY` qatorlarida o'zgartirish mumkin.
