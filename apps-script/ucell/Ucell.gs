@@ -19,7 +19,7 @@
  *   - Yangi ulangan raqam: ulangan oyida kun bo'yicha (ulangan kundan oy oxirigacha).
  *   - Tarif o'zgarsa: o'zgargan kungacha eski summa, o'zgargan kundan yangi summa, kun bo'yicha.
  *   - O'chirilgan oyida: to'liq oy olinadi. Keyingi oydan bazaviy to'lov yo'q.
- *   - Chegirma (Скидки) hisobga olinmaydi — faqat to'liq summa.
+ *   - Fakturadagi ИТОГО qanday bo'lsa shunday olinadi. Chegirma (Скидки) ustuniga qaralmaydi — u buxgalteriya ulushi.
  *   - Qo'shimcha manfiy chiqsa 0 deb olinadi.
  *   - O'tgan oylar tuzatishi: oxirgi TUZATISH_OYLAR oy ichida ushlangan bazaviy bilan hozir qayta hisoblangan
  *     bazaviy farqi (tarif orqaga sanadan o'zgartirilsa, Ushlanmasin qo'yilsa, egasi keyin aniqlansa va h.k.).
